@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thet — Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --outer:#071a42;      /* dark navy canvas */
+    --card:#0b2a6b;       /* lighter navy "frame" */
+    --ink:#E3E8FF;
+    --dim:rgba(255,255,255,0.55);
+    --ghost:rgba(255,255,255,0.075);
+    --accent:#f5c518;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{
+    height:100%;
+    width:100%;
+    background:var(--outer);
+    color:var(--ink);
+    font-family:'Helvetica Neue','Inter',sans-serif;
+    overflow:hidden;
+    overscroll-behavior:none;
+    touch-action:none;
+  }
+  .anton{ font-family:'Anton', sans-serif; }
+
+  /* ---------- Floor indicator: just the arrow and the numbers ---------- */
+  #floor-indicator{
+    --off-white:#f2efe9;
+    position:fixed;
+    top:4px;
+    left:50%;
+    transform:translateX(-50%);
+    z-index:60;
+    width:clamp(150px,19vw,210px);
+    opacity:0;
+    user-select:none;
+  }
+  #floor-indicator svg{ display:block; width:100%; height:auto; }
+  #floor-indicator .dial-num{
+    font-family:'Anton',sans-serif;
+    fill:var(--off-white);
+    letter-spacing:0.5px;
+    transition:opacity .2s ease;
+    pointer-events:none; /* the number glyph sits on top of its hit
+      circle and would otherwise swallow clicks landing exactly on it,
+      instead of letting them reach the circle underneath */
+  }
+  #floor-indicator .dial-hit{
+    cursor:pointer;
+    pointer-events:auto;
+  }
+  #floor-indicator .dial-hit,
+  #floor-indicator .dial-num{
+    transform-box:fill-box;
+    transform-origin:center;
+    transition:transform 0.12s ease;
+  }
+  /* a small pressed-in effect while a floor number is actively being
+     tapped/clicked — like a real elevator button depressing */
+  #floor-indicator .dial-hit.pressed,
+  #floor-indicator .dial-num.pressed{
+    transform:scale(0.85);
+  }
+  /* the arrow rotates in CSS around the pivot's exact center — the dial
+     background and the hub circle are outside this group, so only the
+     arrow itself ever turns. */
+  #needleGroup{
+    transform-box:view-box;
+    transform-origin:110px 120px;
+    transform:rotate(-180deg); /* floor 0 at rest, before JS takes over */
+  }
+
+  /* ---------- Sound toggle ---------- */
+  #soundToggle{
+    position:fixed;
+    top:24px;
+    right:24px;
+    z-index:60;
+    width:40px;
+    height:40px;
+    border-radius:50%;
+    border:1px solid rgba(255,255,255,0.18);
+    background:rgba(255,255,255,0.06);
+    color:#fff;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    font-size:16px;
+    user-select:none;
+    transition:background .2s ease, border-color .2s ease;
+  }
+  #soundToggle svg{ display:block; }
+  #soundToggle:hover{
+    background:rgba(255,255,255,0.12);
+    border-color:rgba(255,255,255,0.32);
+  }
+
+  /* ---------- Layers ---------- */
+  #outer{
+    position:fixed; inset:0;
+    background:var(--outer);
+    z-index:0;
+  }
+
+  /* the opening "frame" / card — its width IS the gap between the two
+     HELLO halves, so it grows in exact lock-step with the door motion */
+  #card{
+    position:fixed;
+    top:0; bottom:0;
+    left:50%;
+    width:0px;
+    transform:translateX(-50%);
+    background:var(--card);
+    z-index:2;
+    box-shadow:0 0 80px rgba(0,0,0,0.25);
+  }
+
+  /* HELLO, sliced clean down the middle into two clipped halves that
+     slide apart like elevator doors and park open, fully visible —
+     never removed, never faded out. Both halves are clipped windows
+     onto the SAME word, so the cut runs straight through the letters
+     at the seam (through the double "L") instead of breaking cleanly
+     between whole letters. */
+  .doorClip{
+    position:fixed;
+    top:0; bottom:0;
+    overflow:hidden;
+    display:flex;
+    align-items:center;
+    z-index:5;
+    will-change:transform;
+    pointer-events:none;
+    background:var(--outer); /* opaque — actually hides floor content
+      behind the doors until they slide open, instead of floor content
+      always drawing on top of the door word */
+  }
+  /* left/width are set in JS, in whole pixels with a hairline overlap,
+     so no subpixel rounding gap can show at the seam */
+  .doorText{
+    position:relative;
+    font-size:clamp(78px,18vw,240px);
+    line-height:1;
+    white-space:nowrap;
+    color:var(--ink);
+  }
+  #measureWord{
+    position:fixed;
+    left:-99999px;
+    top:0;
+    visibility:hidden;
+    white-space:nowrap;
+    font-size:clamp(78px,18vw,240px);
+    line-height:1;
+  }
+
+
+  /* foreground content revealed inside the card */
+  #content{
+    position:fixed;
+    inset:0;
+    z-index:4;
+    opacity:0;
+    pointer-events:none;
+  }
+  .stage{
+    position:absolute;
+    inset:0;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    will-change:transform, opacity;
+    /* nudges every floor's centered content down a little, so there's
+       consistent breathing room under the floor indicator up top —
+       shared by .stage, so it applies the same way on all four floors */
+    padding-top:70px;
+  }
+  .stage .lead{
+    font-size:clamp(15px,1.8vw,20px);
+    color:var(--dim);
+    margin-bottom:14px;
+  }
+  .stage .name{
+    font-size:clamp(48px,11vw,145px);
+    line-height:0.95;
+    color:var(--ink);
+  }
+  .stage .role-title{
+    font-size:clamp(48px,11vw,145px);
+    line-height:0.95;
+    color:var(--ink);
+    max-width:92vw;
+  }
+  /* ---------- ABOUT ME floor content ---------- */
+  #aboutContent{
+    position:fixed;
+    inset:0;
+    z-index:4;
+    opacity:0;
+    pointer-events:none;
+  }
+  .stage .exp-years{
+    font-size:clamp(48px,11vw,145px);
+    line-height:0.95;
+    color:var(--ink);
+    max-width:94vw;
+  }
+  .stage .exp-sub{
+    margin-top:16px;
+    font-size:clamp(14px,2vw,19px);
+    color:var(--dim);
+    letter-spacing:1px;
+    max-width:80vw;
+  }
+  .stage .tinker-title{
+    margin-top:18px;
+    font-size:clamp(18px,4.2vw,46px);
+    line-height:1.1;
+    max-width:94vw;
+    color:transparent;
+    -webkit-text-stroke:1.8px var(--ink);
+    text-stroke:1.8px var(--ink);
+  }
+  .stage .tinker-title .ch{
+    display:inline-block;
+  }
+  .stage .tinker-title .ch.flicker{
+    animation:flicker 2.6s linear infinite;
+  }
+  .stage .explore-title{
+    margin-top:16px;
+    font-size:clamp(18px,4.2vw,46px);
+    line-height:1.1;
+    max-width:94vw;
+    color:transparent;
+    -webkit-text-stroke:1.4px var(--ink);
+    text-stroke:1.4px var(--ink);
+  }
+  .stage .explore-title .ch{
+    display:inline-block;
+  }
+  .stage .explore-title .ch.flicker{
+    animation:flicker 2.6s linear infinite;
+  }
+  /* ---------- MY PROJECT floor content ---------- */
+  #projectContent{
+    position:fixed;
+    inset:0;
+    z-index:4;
+    opacity:0;
+    pointer-events:none;
+  }
+  .stage .project-shot{
+    display:block;
+    max-width:85vw;
+    max-height:50vh;
+    width:auto;
+    height:auto;
+    object-fit:contain;
+    margin:110px auto 32px;
+  }
+  .stage .project-head{
+    font-size:clamp(24px,5vw,56px);
+    line-height:1.05;
+    color:var(--ink);
+    max-width:94vw;
+    text-align:center;
+  }
+  .stage .project-sub{
+    margin-top:8px;
+    font-size:clamp(11px,1.2vw,13px);
+    color:var(--dim);
+    letter-spacing:1px;
+    max-width:80vw;
+    text-align:center;
+  }
+  /* ---------- CONTACT ME floor content ---------- */
+  #contactContent{
+    position:fixed;
+    inset:0;
+    z-index:4;
+    opacity:0;
+    pointer-events:none;
+  }
+  .stage .contact-head{
+    font-size:clamp(38px,9.8vw,112px);
+    line-height:1.05;
+    color:var(--ink);
+    max-width:min(74vw,660px);
+  }
+  .stage .contact-sub{
+    margin-top:18px;
+    font-size:clamp(14px,2vw,19px);
+    color:var(--dim);
+    letter-spacing:1px;
+    max-width:80vw;
+  }
+  .contact-footer{
+    position:absolute;
+    left:0; right:0;
+    bottom:clamp(24px,5vh,56px);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:10px;
+    text-align:center;
+    pointer-events:auto;
+  }
+  .contact-footer .footer-links{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    font-size:clamp(12px,1.4vw,15px);
+    letter-spacing:0.5px;
+  }
+  .contact-footer .footer-links a{
+    color:var(--dim);
+    text-decoration:none;
+    transition:color 0.2s ease;
+  }
+  .contact-footer .footer-links a:hover{
+    color:var(--ink);
+  }
+  .contact-footer .dot{
+    color:var(--ghost);
+    font-size:10px;
+  }
+  .contact-footer .footer-copy{
+    font-size:clamp(10px,1.1vw,12px);
+    color:var(--dim);
+    opacity:0.6;
+    letter-spacing:0.5px;
+  }
+  @keyframes flicker{
+    0%, 3%, 6%, 100%{ opacity:1; }
+    4%{ opacity:0.25; }
+    5%{ opacity:0.85; }
+    7%{ opacity:0.4; }
+    8%{ opacity:1; }
+  }
+
+  .scroll-cue{
+    position:fixed;
+    bottom:48px;
+    left:50%;
+    transform:translateX(-50%);
+    font-size:12px;
+    letter-spacing:3px;
+    color:var(--dim);
+    text-transform:uppercase;
+    z-index:20;
+    transition:opacity .3s ease;
+  }
+  .scroll-cue span{
+    display:inline-block;
+    margin-left:8px;
+    animation:bob 1.8s ease-in-out infinite;
+  }
+  @keyframes bob{
+    0%,100%{ transform:translateY(0); }
+    50%{ transform:translateY(6px); }
+  }
+</style>
+<style>
+  /* =========================================================
+     PROJECT DETAIL — a separate, full-page case-study view.
+     This recreates the Fusion project page exactly as designed
+     in Framer: its own typography (IBM Plex Sans, not Anton),
+     its own color system (Electric Indigo / Charcoal Black /
+     Aqua Mint), laid out as a normal scrolling page rather than
+     the elevator metaphor. It opens as a full-screen overlay on
+     top of everything else and is otherwise fully independent
+     of the elevator's CSS/JS, so none of this can affect it.
+     ========================================================= */
+  #projectDetail{
+    /* band background now matches this portfolio's own navy (the
+       elevator's --outer), rather than the Framer reference's own
+       Electric Indigo — per direct request, everything else about
+       the reference (layout, type, structure) is kept as-is.
+       --pd-brand-indigo is kept separate: it's the literal brand
+       swatch the Fusion case study itself documents further down
+       the page (Typography & Color section), and must stay the
+       real #5C63FF regardless of this page's own chrome color. */
+    --pd-indigo:#052C7C;
+    --pd-brand-indigo:#5C63FF;
+    --pd-black:#161616;
+    --pd-white:#FFFFFF;
+    --pd-mint:#28E7D0;
+    --pd-navy:#05061D;
+    --pd-orange:#FF7A33;
+    --pd-teal:#139C7E;
+    --pd-blue:#1659FF;
+    --pd-ink:#161616;
+    --pd-dim:#555860;
+    position:fixed;
+    inset:0;
+    z-index:500;
+    background:var(--pd-white);
+    color:var(--pd-ink);
+    font-family:'Helvetica Neue', Helvetica, Arial, sans-serif;
+    overflow-y:auto;
+    overflow-x:hidden;
+    -webkit-overflow-scrolling:touch;
+    display:none;
+  }
+  #projectDetail.open{ display:block; }
+  #projectDetail *{ box-sizing:border-box; }
+  #projectDetail .pd-band{
+    padding:72px 7vw;
+  }
+  #projectDetail .pd-indigo{ background:var(--pd-indigo); color:var(--pd-white); }
+  #projectDetail .pd-white{ background:var(--pd-white); color:var(--pd-ink); }
+  #projectDetail .pd-row{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:48px;
+    align-items:start;
+  }
+  #projectDetail .pd-row.pd-center{ align-items:center; }
+  #projectDetail .pd-back{
+    display:inline-block;
+    color:var(--pd-white);
+    opacity:0.85;
+    text-decoration:none;
+    font-size:15px;
+    margin-bottom:28px;
+    cursor:pointer;
+  }
+  #projectDetail .pd-back:hover{ opacity:1; }
+  #projectDetail .pd-title{
+    font-family:'Anton',sans-serif;
+    font-size:clamp(36px,4.2vw,56px);
+    font-weight:400;
+    line-height:1.05;
+    margin-bottom:22px;
+    letter-spacing:0.5px;
+  }
+  #projectDetail .pd-desc{
+    font-size:18px;
+    line-height:1.5;
+    max-width:460px;
+    opacity:0.92;
+    margin-bottom:46px;
+  }
+  #projectDetail .pd-meta-row{
+    display:flex;
+    justify-content:space-between;
+    max-width:480px;
+    padding:14px 0;
+    border-bottom:1px solid rgba(255,255,255,0.3);
+    font-size:15px;
+  }
+  #projectDetail .pd-meta-row .pd-meta-label{ opacity:0.75; }
+  #projectDetail .pd-hero-shot{
+    width:100%;
+    max-width:620px;
+    height:auto;
+    display:block;
+    margin:0 auto;
+  }
+  #projectDetail h2{
+    font-family:'Anton',sans-serif;
+    font-size:clamp(24px,2.6vw,32px);
+    font-weight:400;
+    line-height:1.2;
+    margin:0 0 4px;
+    letter-spacing:0.3px;
+  }
+  #projectDetail p{
+    font-size:18px;
+    line-height:1.55;
+    margin:0 0 18px;
+  }
+  #projectDetail p:last-child{ margin-bottom:0; }
+  #projectDetail .pd-photo-pair{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:24px;
+    margin-top:64px;
+  }
+  #projectDetail .pd-photo-pair img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    display:block;
+    aspect-ratio:1/0.92;
+    border-radius:4px;
+  }
+  #projectDetail .pd-legend{
+    display:flex;
+    flex-wrap:wrap;
+    gap:36px;
+    margin:64px 0 64px;
+  }
+  #projectDetail .pd-legend-item{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    font-size:15px;
+  }
+  #projectDetail .pd-swatch{
+    width:40px;
+    height:40px;
+    flex:none;
+  }
+  #projectDetail .pd-bullets{
+    margin:0;
+    padding-left:20px;
+  }
+  #projectDetail .pd-bullets li{
+    font-size:16px;
+    line-height:1.55;
+    margin-bottom:8px;
+  }
+  #projectDetail .pd-section-gap{ margin-bottom:64px; }
+  #projectDetail .pd-section-gap:last-child{ margin-bottom:0; }
+  #projectDetail .pd-persona{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:48px;
+    margin-bottom:64px;
+    align-items:start;
+  }
+  #projectDetail .pd-persona img{
+    width:100%;
+    height:auto;
+    display:block;
+    border-radius:4px;
+    object-fit:cover;
+  }
+  #projectDetail .pd-persona-name{
+    font-size:15px;
+    margin-top:10px;
+    opacity:0.8;
+  }
+  #projectDetail .pd-quote{
+    font-weight:700;
+    font-size:18px;
+    line-height:1.4;
+    margin-bottom:28px;
+  }
+  #projectDetail .pd-pain-table{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:14px 32px;
+    font-size:15px;
+  }
+  #projectDetail .pd-pain-table .pd-pain-head{
+    font-weight:600;
+    padding-bottom:6px;
+  }
+  #projectDetail .pd-pain-table .pd-pain-cell{
+    padding-bottom:16px;
+    border-bottom:1px solid #e6e6e6;
+    line-height:1.45;
+  }
+  #projectDetail .pd-sitemap-wrap{ margin-top:64px; }
+  #projectDetail .pd-sitemap-wrap svg{ width:100%; height:auto; display:block; }
+  #projectDetail .pd-phone-heading{
+    max-width:360px;
+  }
+  #projectDetail .pd-phone-heading h2{ margin-bottom:18px; }
+  #projectDetail .pd-phone-pair{
+    display:flex;
+    gap:22px;
+    justify-content:flex-end;
+  }
+  #projectDetail .pd-phone-pair img{
+    width:46%;
+    max-width:280px;
+    height:auto;
+    display:block;
+    box-shadow:0 20px 48px rgba(0,0,0,0.35);
+  }
+  #projectDetail .pd-swatch-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:18px;
+    max-width:600px;
+  }
+  #projectDetail .pd-swatch-card{
+    aspect-ratio:2.3/1;
+    border-radius:4px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    font-size:15px;
+  }
+  #projectDetail .pd-swatch-card .pd-hex{ font-size:22px; font-weight:600; }
+  #projectDetail .pd-swatch-card.pd-sw-black{ background:var(--pd-black); color:var(--pd-white); }
+  #projectDetail .pd-swatch-card.pd-sw-white{ background:var(--pd-white); color:var(--pd-black); border:1px solid #ddd; }
+  #projectDetail .pd-swatch-card.pd-sw-indigo{ background:var(--pd-brand-indigo); color:var(--pd-white); border:1px solid rgba(255,255,255,0.5); }
+  #projectDetail .pd-swatch-card.pd-sw-mint{ background:var(--pd-mint); color:var(--pd-navy); }
+  #projectDetail .pd-swatch-card.pd-sw-navy{ background:var(--pd-navy); color:var(--pd-white); }
+
+  @media (max-width:860px){
+    #projectDetail .pd-band{ padding:48px 6vw; }
+    #projectDetail .pd-row,
+    #projectDetail .pd-persona{
+      grid-template-columns:1fr;
+      gap:28px;
+    }
+    #projectDetail .pd-photo-pair{ grid-template-columns:1fr; }
+    #projectDetail .pd-phone-pair{ justify-content:center; margin-top:28px; }
+    #projectDetail .pd-swatch-grid{ grid-template-columns:1fr; }
+    #projectDetail .pd-meta-row{ max-width:none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="floor-indicator">
+  <svg viewBox="0 0 220 150" xmlns="http://www.w3.org/2000/svg">
+    <!-- no dial background at all — four floor marks across the semicircle,
+         one per actual floor (HELLO, ABOUT ME, MY PROJECT, CONTACT ME).
+         The last stop is labeled G (ground), elevator-style, rather than
+         a number. The needle only ever travels between these four. -->
+    <!-- a bigger invisible circle sits behind each number purely as a
+         generous tap/click target, since the number glyph itself is too
+         small to comfortably hit -->
+    <circle class="dial-hit" id="hitFloor0" cx="40"  cy="120"  r="26" fill="transparent"></circle>
+    <circle class="dial-hit" id="hitFloor1" cx="75"  cy="59.4" r="26" fill="transparent"></circle>
+    <circle class="dial-hit" id="hitFloor2" cx="145" cy="59.4" r="26" fill="transparent"></circle>
+    <circle class="dial-hit" id="hitFloor3" cx="180" cy="120"  r="26" fill="transparent"></circle>
+    <text class="dial-num" id="numFloor0" x="40"  y="120"   font-size="19" text-anchor="middle" dominant-baseline="central">0</text>
+    <text class="dial-num" id="numFloor1" x="75"  y="59.4"  font-size="19" text-anchor="middle" dominant-baseline="central">1</text>
+    <text class="dial-num" id="numFloor2" x="145" y="59.4"  font-size="19" text-anchor="middle" dominant-baseline="central">2</text>
+    <text class="dial-num" id="numFloor3" x="180" y="120"   font-size="19" text-anchor="middle" dominant-baseline="central">G</text>
+    <!-- long, slim needle with a diamond arrowhead; default drawn pointing
+         right, rotated by JS/CSS to its resting angle -->
+    <g id="needleGroup">
+      <line x1="110" y1="120" x2="150" y2="120" stroke="var(--off-white)" stroke-width="3.5" stroke-linecap="round"/>
+      <polygon points="150,120 159,114 168,120 159,126" fill="var(--off-white)"/>
+    </g>
+    <!-- small circular pivot, stays fixed at the exact center -->
+    <circle cx="110" cy="120" r="6" fill="var(--off-white)"/>
+  </svg>
+</div>
+
+<div id="soundToggle" title="Toggle sound">
+  <svg id="soundIconOn" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M4 9.5V14.5C4 15.0523 4.44772 15.5 5 15.5H8L13 19.5V4.5L8 8.5H5C4.44772 8.5 4 8.94772 4 9.5Z" fill="#fff"/>
+    <path d="M16.5 8.5C17.5 9.5 18 10.7 18 12C18 13.3 17.5 14.5 16.5 15.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M18.8 5.8C20.5 7.5 21.3 9.7 21.3 12C21.3 14.3 20.5 16.5 18.8 18.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+  </svg>
+  <svg id="soundIconOff" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:none;">
+    <path d="M4 9.5V14.5C4 15.0523 4.44772 15.5 5 15.5H8L13 19.5V4.5L8 8.5H5C4.44772 8.5 4 8.94772 4 9.5Z" fill="#fff"/>
+    <path d="M16.2 9.3L20.2 13.3M20.2 9.3L16.2 13.3" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+  </svg>
+</div>
+
+<div id="outer"></div>
+
+<div id="card"></div>
+
+<div class="doorClip left" id="doorLeft">
+  <div class="doorText anton" id="doorTextLeft">HELLO</div>
+</div>
+<div class="doorClip right" id="doorRight">
+  <div class="doorText anton" id="doorTextRight">HELLO</div>
+</div>
+
+<div id="measureWord" class="anton">HELLO</div>
+
+
+<div id="content">
+  <div class="stage" id="stageName">
+    <div class="lead">Hi, i am</div>
+    <div class="name anton">THET</div>
+  </div>
+  <div class="stage" id="stageRole">
+    <div class="role-title anton">UX / UI<br>DESIGNER</div>
+    <div class="tinker-title anton" id="tinkerTitle">FULL-TIME THINKER</div>
+  </div>
+</div>
+
+<div id="aboutContent">
+  <div class="stage" id="stageExperience">
+    <div class="exp-years anton">OVER 3 YEARS<br>EXPERIENCE</div>
+    <div class="explore-title anton" id="exploreTitle">Still exploring what's possible.</div>
+  </div>
+</div>
+
+<div id="projectContent">
+  <div class="stage" id="stageProject">
+    <img class="project-shot" src="project-fusion.png" alt="Fusion app screens">
+    <div class="project-head anton">Fusion</div>
+    <div class="project-sub">Mobile Application</div>
+  </div>
+</div>
+
+<div id="contactContent">
+  <div class="stage" id="stageContact">
+    <div class="contact-head anton">Have a project in mind?</div>
+    <div class="contact-sub">I'd love to hear from you.</div>
+  </div>
+  <div class="contact-footer">
+    <div class="footer-links">
+      <a href="mailto:thetaung7826@gmail.com">Email</a>
+      <span class="dot">&bull;</span>
+      <a href="#">LinkedIn</a>
+      <span class="dot">&bull;</span>
+      <a href="#">Instagram</a>
+    </div>
+    <div class="footer-copy">&copy; 2026 Thet. All rights reserved.</div>
+  </div>
+</div>
+
+<div class="scroll-cue" id="scrollCue">Scroll <span>↓</span></div>
+
+<div id="projectDetail">
+  <div class="pd-band pd-indigo">
+    <a class="pd-back" id="pdBack">Back</a>
+    <div class="pd-row pd-center">
+      <div>
+        <div class="pd-title">Fusion</div>
+        <div class="pd-desc">A fitness app designed to provide a personalized and complete fitness experience, helping users achieve their goals with simple and effective features.</div>
+        <div class="pd-meta-row"><span class="pd-meta-label">Project Duration</span><span>1 month</span></div>
+        <div class="pd-meta-row"><span class="pd-meta-label">Role</span><span>UX/UI Designer</span></div>
+        <div class="pd-meta-row"><span class="pd-meta-label">Tools</span><span>Figma, Figjam</span></div>
+      </div>
+      <div><img class="pd-hero-shot" src="hero-combined.png" alt="Fusion splash, sign up and sleep tracker screens"></div>
+    </div>
+  </div>
+
+  <div class="pd-band pd-white">
+    <div class="pd-row">
+      <h2>Introducing Fusion</h2>
+      <p>Fusion is a fitness app designed to provide users with a comprehensive and personalized fitness experience. Fusion offers a wide range of features and functionalities to meet your fitness goals.</p>
+    </div>
+  </div>
+
+  <div class="pd-band pd-white">
+    <div class="pd-row">
+      <h2>Why Staying Fit Feels So Hard Today</h2>
+      <p>Many people want to live a healthier lifestyle, but daily life often gets in the way. Between busy schedules, demanding work, and low energy after a long day, staying consistent becomes difficult. Without a clear plan or structure, it's easy to lose direction and motivation over time.</p>
+    </div>
+    <div class="pd-photo-pair">
+      <img src="lifestyle1.png" alt="Person scrolling their phone on the couch">
+      <img src="lifestyle2.png" alt="Person tired on the couch with a laptop">
+    </div>
+  </div>
+
+  <div class="pd-band pd-white">
+    <div class="pd-row pd-section-gap">
+      <h2>What Keeps People Consistent in Fitness</h2>
+      <div>
+        <p>We conducted interviews with around 20 people aged 20–35 to understand their fitness habits, workout routines, and what helps them stay consistent and motivated in maintaining their exercise lifestyle.</p>
+        <p>The interviews were structured around the following key areas:</p>
+      </div>
+    </div>
+    <div style="width:100%;max-width:820px;margin:64px auto 0;box-sizing:border-box;overflow:visible;">
+      <svg viewBox="-156 -156 1432 1432" xmlns="http://www.w3.org/2000/svg" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" style="width:100%;height:auto;display:block;">
+<g stroke="#fff" stroke-width="3">
+  <path fill="var(--pd-orange)" d="M 560.0 14.0 A 546 546 0 0 1 946.1 173.9 L 711.7 408.3 A 214 214 0 0 0 560.0 345.5 Z"/>
+  <path fill="var(--pd-orange)" d="M 946.1 173.9 A 546 546 0 0 1 1106.0 560.0 L 774.5 560.0 A 214 214 0 0 0 711.7 408.3 Z"/>
+  <path fill="var(--pd-orange)" d="M 1106.0 560.0 A 546 546 0 0 1 946.1 946.1 L 711.7 711.7 A 214 214 0 0 0 774.5 560.0 Z"/>
+  <path fill="var(--pd-blue)" d="M 946.1 946.1 A 546 546 0 0 1 560.0 1106.0 L 560.0 774.5 A 214 214 0 0 0 711.7 711.7 Z"/>
+  <path fill="var(--pd-blue)" d="M 560.0 1106.0 A 546 546 0 0 1 173.9 946.1 L 408.3 711.7 A 214 214 0 0 0 560.0 774.5 Z"/>
+  <path fill="var(--pd-teal)" d="M 173.9 946.1 A 546 546 0 0 1 14.0 560.0 L 345.5 560.0 A 214 214 0 0 0 408.3 711.7 Z"/>
+  <path fill="var(--pd-teal)" d="M 14.0 560.0 A 546 546 0 0 1 173.9 173.9 L 408.3 408.3 A 214 214 0 0 0 345.5 560.0 Z"/>
+  <path fill="var(--pd-orange)" d="M 173.9 173.9 A 546 546 0 0 1 560.0 14.0 L 560.0 345.5 A 214 214 0 0 0 408.3 408.3 Z"/>
+</g>
+  <text x="705.5" y="208.7" transform="rotate(-67.5 705.5 208.7)" fill="#fff" text-anchor="middle" font-size="24" font-weight="700">Time of day</text>
+  <text x="911.3" y="414.5" transform="rotate(-22.5 911.3 414.5)" fill="#fff" text-anchor="middle" font-size="24" font-weight="700">Routine type</text>
+  <text x="911.3" y="705.5" transform="rotate(22.5 911.3 705.5)" fill="#fff" text-anchor="middle" font-size="24" font-weight="700">Home vs gym</text>
+  <text x="705.5" y="911.3" transform="rotate(67.5 705.5 911.3)" fill="#fff" text-anchor="middle" font-size="24" font-weight="700">What motivates them</text>
+  <text x="414.5" y="911.3" transform="rotate(-67.5 414.5 911.3)" fill="#fff" text-anchor="middle" font-size="24" font-weight="700">
+    <tspan x="414.5" dy="-0.4em">What keeps</tspan>
+    <tspan x="414.5" dy="1.2em">them consistent</tspan>
+  </text>
+  <text x="208.7" y="705.5" transform="rotate(-22.5 208.7 705.5)" fill="#fff" text-anchor="middle" font-size="24" font-weight="700">Tracking methods</text>
+  <text x="208.7" y="414.5" transform="rotate(22.5 208.7 414.5)" fill="#fff" text-anchor="middle" font-size="24" font-weight="700">
+    <tspan x="208.7" dy="-0.4em">Interest in new</tspan>
+    <tspan x="208.7" dy="1.2em">programs</tspan>
+  </text>
+  <text x="414.5" y="208.7" transform="rotate(67.5 414.5 208.7)" fill="#fff" text-anchor="middle" font-size="24" font-weight="700">Workout Frequency</text>
+  <circle cx="560" cy="560" r="201.5" fill="#fff"/>
+  <circle cx="560" cy="560" r="178.1" fill="var(--pd-indigo)"/>
+  <text x="560" y="555" fill="#fff" text-anchor="middle" font-size="28" font-weight="700" font-style="italic">Participants</text>
+  <text x="560" y="580" fill="#fff" text-anchor="middle" font-size="26" font-weight="700" font-style="italic">20 - 35</text>
+</svg>
+
+    </div>
+    <div class="pd-legend">
+      <div class="pd-legend-item"><div class="pd-swatch" style="background:var(--pd-orange)"></div>Fitness Habits &amp; Behavior</div>
+      <div class="pd-legend-item"><div class="pd-swatch" style="background:var(--pd-teal)"></div>Tracking &amp; Engagement</div>
+      <div class="pd-legend-item"><div class="pd-swatch" style="background:var(--pd-blue)"></div>Motivation &amp; Consistency</div>
+    </div>
+    <div class="pd-row pd-section-gap">
+      <h2>What Users Need From a Fitness App</h2>
+      <div>
+        <p>From the interviews, several clear patterns emerged in user fitness behavior and expectations:</p>
+        <ul class="pd-bullets">
+          <li>User wants personalized recommendations and features tailored to their fitness goals, preferences, and fitness levels</li>
+          <li>Users find it important to keep track of their progress over time.</li>
+          <li>Users prefer a clean and intuitive interface that is easy to navigate.</li>
+          <li>Having a wide range of workout options to choose from such as cardio, strength training &amp; yoga</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pd-row pd-section-gap">
+      <h2>Bringing User Needs to Life</h2>
+      <p>Based on our interviews, we created personas to better understand users' fitness needs, including challenges such as lack of consistency, difficulty finding suitable workout plans, low motivation, and trouble tracking progress over time.</p>
+    </div>
+
+    <div class="pd-persona">
+      <div>
+        <img src="persona1.png" alt="Khin Su Wai persona photo">
+        <div class="pd-persona-name">Khin Su Wai</div>
+      </div>
+      <div>
+        <div class="pd-quote">"I want to start working out, but I don't know what is right for me"</div>
+        <div class="pd-pain-table">
+          <div class="pd-pain-head">Pain Points</div>
+          <div class="pd-pain-head">Workarounds</div>
+          <div class="pd-pain-cell">Feels overwhelmed by too many workout options</div>
+          <div class="pd-pain-cell">Tries different workouts randomly without a proper plan</div>
+          <div class="pd-pain-cell">Lacks confidence in doing exercises correctly</div>
+          <div class="pd-pain-cell">Stops and restarts fitness routines frequently</div>
+          <div class="pd-pain-cell">No clear sense of progress</div>
+          <div class="pd-pain-cell">Watches videos but doesn't follow a structured program</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pd-persona">
+      <div>
+        <img src="persona2.png" alt="Khin Su Wai persona photo">
+        <div class="pd-persona-name">Khin Su Wai</div>
+      </div>
+      <div>
+        <div class="pd-quote">"I want a fitness routine that fits into my busy schedule and keeps me motivated."</div>
+        <div class="pd-pain-table">
+          <div class="pd-pain-head">Pain Points</div>
+          <div class="pd-pain-head">Workarounds</div>
+          <div class="pd-pain-cell">Workout plans feel rigid &amp; are often skipped when work becomes busy or tiring</div>
+          <div class="pd-pain-cell">Chooses random short workouts online when time is limited</div>
+          <div class="pd-pain-cell">Without clear guidance, it is difficult to decide what workout to do each day</div>
+          <div class="pd-pain-cell">Starts workout routines but drops them when work pressure increases</div>
+          <div class="pd-pain-cell">Lack of reminders leads to missed sessions</div>
+          <div class="pd-pain-cell">Relies on memory instead of structured tracking</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pd-row pd-section-gap">
+      <h2>Building a Clear Fitness Journey</h2>
+      <p>Based on user needs and research insights, I structured the app to keep fitness simple, personalized, and easy to navigate. The goal was to reduce confusion and help users quickly access workouts, tracking, and motivation tools.</p>
+    </div>
+    <div class="pd-sitemap-wrap">
+      <svg viewBox="0 0 1000 580" xmlns="http://www.w3.org/2000/svg" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <g fill="none" stroke="#c9c9c9" stroke-width="1.5">
+    <line x1="500" y1="52" x2="500" y2="78"/>
+    <line x1="500" y1="122" x2="500" y2="160"/>
+    <line x1="300" y1="160" x2="700" y2="160"/>
+    <line x1="300" y1="160" x2="300" y2="182"/>
+    <line x1="700" y1="160" x2="700" y2="182"/>
+    <line x1="700" y1="226" x2="700" y2="252"/>
+    <line x1="700" y1="296" x2="700" y2="330"/>
+    <line x1="570" y1="330" x2="700" y2="330"/>
+    <line x1="500" y1="372" x2="500" y2="410"/>
+    <line x1="140" y1="410" x2="860" y2="410"/>
+    <line x1="140" y1="410" x2="140" y2="432"/>
+    <line x1="380" y1="410" x2="380" y2="432"/>
+    <line x1="620" y1="410" x2="620" y2="432"/>
+    <line x1="860" y1="410" x2="860" y2="432"/>
+    <line x1="140" y1="476" x2="140" y2="512"/>
+    <line x1="380" y1="476" x2="380" y2="512"/>
+    <line x1="620" y1="476" x2="620" y2="512"/>
+    <line x1="860" y1="476" x2="860" y2="512"/>
+  </g>
+  <g>
+    <rect x="430" y="8" width="140" height="44" rx="4" fill="#161616"/>
+    <text x="500" y="34" fill="#fff" text-anchor="middle" font-size="16">Entry</text>
+    <rect x="430" y="78" width="140" height="44" rx="4" fill="#161616"/>
+    <text x="500" y="104" fill="#fff" text-anchor="middle" font-size="15">Loading Screen</text>
+    <rect x="230" y="182" width="140" height="44" rx="4" fill="#161616"/>
+    <text x="300" y="208" fill="#fff" text-anchor="middle" font-size="16">Sign In</text>
+    <rect x="630" y="182" width="140" height="44" rx="4" fill="#161616"/>
+    <text x="700" y="208" fill="#fff" text-anchor="middle" font-size="16">Sign Up</text>
+    <rect x="630" y="252" width="140" height="44" rx="4" fill="#161616"/>
+    <text x="700" y="278" fill="#fff" text-anchor="middle" font-size="16">Set Goal</text>
+    <rect x="430" y="328" width="140" height="44" rx="4" fill="#161616"/>
+    <text x="500" y="354" fill="#fff" text-anchor="middle" font-size="16">Home</text>
+    <rect x="70" y="432" width="140" height="44" rx="4" fill="#161616"/>
+    <text x="140" y="458" fill="#fff" text-anchor="middle" font-size="16">Training</text>
+    <rect x="310" y="432" width="140" height="44" rx="4" fill="#161616"/>
+    <text x="380" y="458" fill="#fff" text-anchor="middle" font-size="16">Discover</text>
+    <rect x="550" y="432" width="140" height="44" rx="4" fill="#161616"/>
+    <text x="620" y="458" fill="#fff" text-anchor="middle" font-size="16">Records</text>
+    <rect x="790" y="432" width="140" height="44" rx="4" fill="#161616"/>
+    <text x="860" y="458" fill="#fff" text-anchor="middle" font-size="16">Profile</text>
+    <rect x="70" y="512" width="140" height="44" rx="4" fill="#161616"/>
+    <text x="140" y="538" fill="#fff" text-anchor="middle" font-size="16">Goal</text>
+    <rect x="310" y="512" width="140" height="44" rx="4" fill="#161616"/>
+    <text x="380" y="538" fill="#fff" text-anchor="middle" font-size="16">Challenge</text>
+    <rect x="550" y="512" width="140" height="44" rx="4" fill="#161616"/>
+    <text x="620" y="538" fill="#fff" text-anchor="middle" font-size="15">Sleep Tracker</text>
+    <rect x="790" y="512" width="140" height="44" rx="4" fill="#161616"/>
+    <text x="860" y="538" fill="#fff" text-anchor="middle" font-size="16">Setting</text>
+  </g>
+</svg>
+
+    </div>
+  </div>
+
+  <div class="pd-band pd-indigo">
+    <div class="pd-row pd-center">
+      <div class="pd-phone-heading">
+        <h2>Onboarding Screens</h2>
+        <p>This onboarding process will guide you through the features and functionality of our platform, ensuring that you have a seamless and enjoyable experience.</p>
+        <p>After that, user will sign in and provide more information about themselves.</p>
+      </div>
+      <div class="pd-phone-pair">
+        <img src="onboard1.png" alt="Fusion splash screen with sign in and sign up">
+        <img src="onboard2.png" alt="Create account form">
+      </div>
+    </div>
+  </div>
+
+  <div class="pd-band pd-indigo">
+    <div class="pd-row pd-center">
+      <div class="pd-phone-heading">
+        <h2>Initial Setup</h2>
+        <p>This initial setup helps personalize the workout experience by collecting basic details such as gender, age, and physical level.</p>
+      </div>
+      <div class="pd-phone-pair">
+        <img src="setup1.png" alt="Select age screen">
+        <img src="setup2.png" alt="Select gender screen">
+      </div>
+    </div>
+  </div>
+
+  <div class="pd-band pd-indigo">
+    <div class="pd-row pd-center">
+      <div class="pd-phone-heading">
+        <h2>Workout Selection</h2>
+        <p>Choose between workouts or challenges and explore detailed training plans with exercises, descriptions, and routines. Review each plan's overview to understand its structure, components, and benefits before getting started.</p>
+      </div>
+      <div class="pd-phone-pair">
+        <img src="workout1.png" alt="Workout list screen">
+        <img src="workout2.png" alt="Chest workout detail screen">
+      </div>
+    </div>
+  </div>
+
+  <div class="pd-band pd-indigo">
+    <div class="pd-row pd-center">
+      <div class="pd-phone-heading">
+        <h2>Discover</h2>
+        <p>Browse a variety of features that support the workout journey, including personalized workout recommendations, search-based suggestions, fast workout options, and practical fitness tips.</p>
+      </div>
+      <div class="pd-phone-pair">
+        <img src="discover1.png" alt="Discover feed screen">
+        <img src="discover2.png" alt="Fat burning workout detail screen">
+      </div>
+    </div>
+  </div>
+
+  <div class="pd-band pd-indigo">
+    <div class="pd-row pd-center">
+      <div class="pd-phone-heading">
+        <h2>Activity</h2>
+        <p>Proper workouts and quality sleep play an important role in maintaining overall health and recovery. By tracking progress, users can ensure their body is staying on the right path toward better fitness and recovery.</p>
+        <p>Sleep tracking also provides valuable insights into sleep duration, efficiency, and sleep stages, helping users understand how well their body is resting and recovering.</p>
+      </div>
+      <div class="pd-phone-pair">
+        <img src="activity1.png" alt="Weekly report screen">
+        <img src="activity2.png" alt="Sleep tracker detail screen">
+      </div>
+    </div>
+  </div>
+
+  <div class="pd-band pd-indigo">
+    <div class="pd-row pd-section-gap">
+      <h2>Typography</h2>
+      <p>We use IBM Plex Sans to maintain a clean and neutral interface, ensuring high readability and consistency across the system, especially when displaying structured fitness and tracking data.</p>
+    </div>
+    <div class="pd-row">
+      <h2>Color</h2>
+      <div>
+        <p>The color system is functional, focusing on clarity and usability rather than decoration. Neutral tones provide structure and hierarchy across the interface, while subtle accent colors highlight interactive elements and guide attention when needed. The palette was chosen to support readability, reduce visual noise, and help users quickly understand the interface without feeling overwhelmed.</p>
+        <div class="pd-swatch-grid">
+          <div class="pd-swatch-card pd-sw-black"><span>Charcoal Black</span><span class="pd-hex">#161616</span></div>
+          <div class="pd-swatch-card pd-sw-white"><span>White</span><span class="pd-hex">#FFFFFF</span></div>
+          <div class="pd-swatch-card pd-sw-indigo"><span>Electric Indigo</span><span class="pd-hex">#5C63FF</span></div>
+          <div class="pd-swatch-card pd-sw-mint"><span>Aqua Mint</span><span class="pd-hex">#28E7D0</span></div>
+          <div class="pd-swatch-card pd-sw-navy"><span>Midnight Navy</span><span class="pd-hex">#05061D</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pd-band pd-white">
+    <div class="pd-row">
+      <h2>Key Learning</h2>
+      <div>
+        <p>This project taught me that building a fitness app is less about offering more workouts and more about helping users stay consistent in real life. Most users don't fail because they lack options, but because they struggle with time, motivation, and structure.</p>
+        <p>I also learned how important it is to simplify decision-making through clear onboarding, personalized recommendations, and guided experiences, especially for beginners who can easily feel overwhelmed.</p>
+        <p>Another key takeaway was the value of progress tracking — when users can clearly see small improvements over time, they are more likely to stay motivated and continue their routine. Finally, I understood that good UX in fitness is about reducing friction, making the experience feel effortless, and supporting users through their daily challenges rather than adding complexity.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<script type="text/plain" id="dingDataB64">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YCwGxgZg9mLUJcbafDgYw8YNoCwGAdGgCgMAKgicBkIYCQLDLSpfHH6p3jetzLdE88HrzdE0+YN1PjfQhMq1MNOa6gkbjduSemoq9mm+vXvcs2b40FLaMWBVvAoTZfPkrFTKf0vnAFxCkQoQoPyyEn+iB6TiQPlAAJ//////0///////////+TP/8vSqay8LABCACnGDQITASB4MGYBIy3+lTADFiP/7cMQMg5HRwyoPcknCZrhlBe3ReNvGEx2LDEAVRGLQqDJglYKZ6yyAaeOZT7AXrciQxnSjbdn1MZBk4AcR4vtHk0EQM3BCah86hScvESMlvIYsxKpHMSoW+AcOBuIx4C3BRi3SZJ/9frLrLmZxP/rpyuSRuRFQr6m//////1////////////Mf/oG5DL3JEIAoUAVKwGRgDQwazSjmkpWMaglsxGQmjBYA1MPIDDhMiFkiWYAUBYXDbsQLK3+h6keJzZXRu0qowOADB3g4OwNrAmaT02zljDmiQasyRV7lJSZcsVosTLGqQ5ADAEEgICn8ER8Ey4hET59SSBp/0LMmdTUbMov7f7SClAmSssR0////6v/9D////////9///Ofv9MvVepTBYcBACFgDcwYAEDAHCDMKMlz/+3LECgPSAOMmD25pwjEcJMHuNbg7N04jQdLGC6eFgwRCYcNMHXwYODmOgS+XqsulEIchpDsl9GGyWneTmupQG9+J9GiCSIBFkNwBFY0j08D2D+ZFxMmzc0NUzInEyfLxNAa5hrg2YAfwGVghceHKR2bur9T1MgYLUpSz//qdRfJkjCWYQBQ/////////l//rdlhoUAAQXMDACAwOQRTBEBYMMct85pu+TPmErMAsC8wDQBC3ACAKWGSmQddCQRNONz2JP1DiXySDSYtJn5cEcBDDzCEtMsHoMD5ZFtGdOUtxEuo3mdepEbla1RRLuF+U5QasRzQgqFYDMECVx802Wu+r9/mSjhcfb/XcvFIzSFI1///b/////93f/ZpVb2WICwoARFQARBgBYYA2AhkQKkYQIkkGF1gtZ//7cMQOA5IQ4SYP8onCQzhkxe1NeBc3GZBqYlCCWo8CkJ6ewkRZ91Hkexosija70oH2uZx1mDD0ezDSbNvtcxSKlK3Yi75uCnaRCecPmLE8yi4TJRImXjCmRgLBAQMgMILBEDACLDoMKTTZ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BP4+Veysp1H62Ny0lTp7Yq1QhSmY1IrHI/mNFOb5DYRzPkcqWZlXKaVaqkTKgV7iwopJv9MpzKWSjmcLKzNSvSrOqT9TjAr3E5YBusnUUcnMVxY1QWKRmN1CEs64+j/UCidE6O1WIcoywkGfp4zylLlKhouxapo/S4ifGOpBvClDdTjxmrVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVEARZqaqCRkRrLJZflgJ0MjWW/2KGBg0dDI/sMjVgoIE8v9kqGf/7cMT2AA6BovLBBGAkwcIbAYw8uBrLf7FDAwaOhkf8MjVgoIE8ssslQyNWt+WVgYNHQyP/MjVgoIE6WfZKhkatbOWVgYNHQyO/5GrBQQIHBaLCuLC/FRb9QsK9WsVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+3LEpIPNyY7RIIBiwAAANIAAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7cMRtg8AAAaQAAAAgAAA0gAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+3LEbQPAAAGkAAAAIAAANIAAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7cMRtg8AAAaQAAAAgAAA0gAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+3LEbQPAAAGkAAAAIAAANIAAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7cMRtg8AAAaQAAAAgAAA0gAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+3LEbQPAAAGkAAAAIAAANIAAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7cMRtg8AAAaQAAAAgAAA0gAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+3LEbQPAAAGkAAAAIAAANIAAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7cMRtg8AAAaQAAAAgAAA0gAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+3LEbQPAAAGkAAAAIAAANIAAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7cMRtg8AAAaQAAAAgAAA0gAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+3LEbQPAAAGkAAAAIAAANIAAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7cMRtg8AAAaQAAAAgAAA0gAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+3DEbYPAAAGkAAAAIAAANIAAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV</script>
+
+<script>
+(function(){
+  const doorLeft = document.getElementById('doorLeft');
+  const doorRight = document.getElementById('doorRight');
+  const doorTextLeft = document.getElementById('doorTextLeft');
+  const doorTextRight = document.getElementById('doorTextRight');
+  const measureWord = document.getElementById('measureWord');
+  const card = document.getElementById('card');
+  const content = document.getElementById('content');
+  const stageName = document.getElementById('stageName');
+  const stageRole = document.getElementById('stageRole');
+  const aboutContent = document.getElementById('aboutContent');
+  const projectContent = document.getElementById('projectContent');
+  const contactContent = document.getElementById('contactContent');
+  const scrollCue = document.getElementById('scrollCue');
+  const soundToggle = document.getElementById('soundToggle');
+  const floorIndicator = document.getElementById('floor-indicator');
+  const needleGroup = document.getElementById('needleGroup');
+  const dialNums = [
+    document.getElementById('numFloor0'),
+    document.getElementById('numFloor1'),
+    document.getElementById('numFloor2'),
+    document.getElementById('numFloor3')
+  ];
+
+  // ---- Fusion case-study overlay (separate full page, own scroll) ----
+  const projectDetail = document.getElementById('projectDetail');
+  const pdBack = document.getElementById('pdBack');
+  function openProjectDetail(){
+    projectDetailOpen = true;
+    projectDetail.classList.add('open');
+    projectDetail.scrollTop = 0;
+  }
+  function closeProjectDetail(){
+    projectDetailOpen = false;
+    projectDetail.classList.remove('open');
+  }
+  // the whole project teaser (image + title) on the MY PROJECT floor
+  // opens the full case study — it's the only clickable thing there
+  const stageProject = document.getElementById('stageProject');
+  if (stageProject) {
+    stageProject.style.cursor = 'pointer';
+    stageProject.addEventListener('click', openProjectDetail);
+  }
+  if (pdBack) pdBack.addEventListener('click', closeProjectDetail);
+
+  // ---------- Sound (synthesized, no audio files needed) ----------
+  let soundOn = true;
+  let audioCtx = null;
+  let doorsDingPlayed = false;
+  let lastSlideTickAt = 0;
+
+  function ensureAudio(){
+    if (!soundOn) return;
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      try { audioCtx = new Ctx(); } catch(e){ audioCtx = null; }
+      if (audioCtx) decodeDingBuffer();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(function(){});
+    }
+  }
+
+  function tone(freq, startAt, dur, peak, type){
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type || 'sine';
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, startAt);
+    g.gain.exponentialRampToValueAtTime(peak, startAt + Math.min(0.03, dur * 0.2));
+    g.gain.exponentialRampToValueAtTime(0.0001, startAt + dur);
+    o.connect(g);
+    g.connect(audioCtx.destination);
+    o.start(startAt);
+    o.stop(startAt + dur + 0.05);
+  }
+
+  // soft "whoosh" tick while the doors are actively sliding
+  function playSlideTick(){
+    if (!soundOn || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    if (now - lastSlideTickAt < 0.09) return;
+    lastSlideTickAt = now;
+    const bufferSize = audioCtx.sampleRate * 0.06;
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+    }
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 900;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.05, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+    noise.connect(filter);
+    filter.connect(g);
+    g.connect(audioCtx.destination);
+    noise.start(now);
+    noise.stop(now + 0.09);
+  }
+
+  // real elevator "ding" clip — decoded once into an AudioBuffer and
+  // played through the SAME AudioContext as the tick sound above, so it
+  // doesn't depend on <audio> element autoplay rules at all.
+  let dingBuffer = null;
+  let dingDecoding = false;
+  function decodeDingBuffer(){
+    if (dingBuffer || dingDecoding || !audioCtx) return;
+    dingDecoding = true;
+    try {
+      const b64 = document.getElementById('dingDataB64').textContent.trim();
+      const binary = atob(b64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      audioCtx.decodeAudioData(bytes.buffer, function(buf){
+        dingBuffer = buf;
+      }, function(){ dingDecoding = false; });
+    } catch(e){ dingDecoding = false; }
+  }
+  function playDing(){
+    if (!soundOn || !audioCtx || !dingBuffer) return;
+    const src = audioCtx.createBufferSource();
+    src.buffer = dingBuffer;
+    const g = audioCtx.createGain();
+    g.gain.value = 0.9;
+    src.connect(g);
+    g.connect(audioCtx.destination);
+    src.start(0);
+  }
+
+  const soundIconOn = document.getElementById('soundIconOn');
+  const soundIconOff = document.getElementById('soundIconOff');
+  soundToggle.addEventListener('click', function(){
+    soundOn = !soundOn;
+    soundIconOn.style.display = soundOn ? 'block' : 'none';
+    soundIconOff.style.display = soundOn ? 'none' : 'block';
+    if (soundOn) ensureAudio();
+  });
+
+  // progress 0 -> 1 : the elevator doors open (HELLO splits apart)
+  // progress 1 -> 2 : content on floor 01 crossfades, "Hi, i am Thet"
+  //                   becomes "UX / UI Designer" becomes "Full-Time
+  //                   Thinker" — same floor, no door/frame motion here.
+  // progress 2 -> 3 : the doors close again (reverse of phase 1) —
+  //                   "HELLO" reforms, floor-01 content fades out.
+  // progress 3 -> 3.4 : once closed, "HELLO" itself crossfades into a
+  //                   single centered "ABOUT ME" label — NOT split into
+  //                   door halves like HELLO was, just one plain word.
+  let progress = 0;
+  let target = 0;
+  let justJumpedUntil = 0; // performance.now() timestamp; see doorOpacity below
+  let pendingOpenTimer = null;
+  let raf = null;
+  let halfWidth = 0;
+  let currentWordIndex = 0;
+  let indicatorShown = false;
+  let needleProgress = 0;
+  let committedFloor = 0;
+  let projectDetailOpen = false; // true while the Fusion case-study overlay is showing
+  const MAX_PROGRESS = 10;
+  const DOOR_WORDS = ['HELLO', 'ABOUT ME', 'MY PROJECT', 'CONTACT ME'];
+
+  function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
+  function smoothstep(t){ const c = clamp(t, 0, 1); return c * c * (3 - 2 * c); }
+
+  // A floor's foreground content and its vertical "elevator travel" offset
+  // are driven directly by how open ITS OWN doors currently are (revealRaw
+  // — the floor's own cycle1/2/3/4-style door-progress, already bounded to
+  // that floor's own open/hold/close window elsewhere), smoothed but not
+  // delayed behind a threshold — so the content's fade and rise track the
+  // door's motion continuously over the *entire* opening/closing span,
+  // not just a quick snap near the end of it. While arriving (first unit
+  // of the window) content rises up into place from below in lockstep
+  // with the doors opening; while departing (last unit, if this floor has
+  // a close phase) it keeps drifting upward as the doors close — so
+  // leaving a floor always reads as continuously rising away and arriving
+  // always reads as continuously rising up from below, synced to the same
+  // motion that opens/closes the doors, the way passing a floor in a
+  // descending elevator feels. Purely additive to the existing opacity
+  // fades — no other behavior (doors, word-swap, floor indicator) is
+  // touched by this.
+  function floorReveal(progress, cycleStart, revealRaw, hasClose){
+    const amplitude = 84; // px — noticeably more than a subtle hint
+    const reveal = smoothstep(revealRaw);
+    const local = progress - cycleStart;
+    const magnitude = (1 - reveal) * amplitude;
+    let translateY = 0;
+    let opacity = reveal;
+    if (local <= 1) {
+      translateY = magnitude;
+      // arriving: opacity tracks the door's own openness continuously —
+      // safe to do the whole way, since the door word already reads this
+      // floor's own name for the entire time it's opening.
+      opacity = reveal;
+    } else if (hasClose && local > 2) {
+      // departing: the word swaps to the NEXT floor's name the instant
+      // this closing phase begins, so this floor's own content still has
+      // to clear out ahead of the door fully shutting — otherwise the
+      // outgoing text sits there legible underneath the new word. But it
+      // shouldn't feel like a sudden snap upward either, so it's eased
+      // over a longer stretch of the closing window than before (still
+      // finishing well ahead of the close, just more gradually).
+      const closeLocal = clamp(local - 2, 0, 1);
+      const closeProgress = smoothstep(closeLocal / 0.6);
+      translateY = -closeProgress * amplitude;
+      opacity = 1 - closeProgress;
+    }
+    return { opacity, translateY };
+  }
+  // How far each door half travels — parked partway toward the edges
+  // (not all the way into the corners), leaving a generous but not
+  // full-bleed middle for the content.
+  function doorTravel(){
+    return clamp(window.innerWidth * 0.36, 260, 620);
+  }
+
+  // Both doorClip panels are overflow-hidden windows onto a FULL copy of
+  // "HELLO". Each window is exactly half the word's rendered width, so
+  // together, at rest, they reconstruct the word pixel-for-pixel — the
+  // seam lands inside the glyphs (through the double "L"), not between
+  // two separate strings.
+  function measureAndLayout(){
+    const wordWidth = measureWord.getBoundingClientRect().width;
+    halfWidth = Math.round(wordWidth / 2);
+    const centerX = Math.round(window.innerWidth / 2);
+    const overlap = 1.5; // hairline overlap so rounding never leaves a gap
+
+    doorLeft.style.left = (centerX - halfWidth) + 'px';
+    doorLeft.style.width = (halfWidth + overlap) + 'px';
+    doorTextLeft.style.left = '0px';
+
+    doorRight.style.left = (centerX - overlap) + 'px';
+    doorRight.style.width = (halfWidth + overlap) + 'px';
+    doorTextRight.style.left = (-(halfWidth - overlap)) + 'px';
+  }
+
+  function render(){
+    progress += (target - progress) * 0.1;
+    if (Math.abs(target - progress) < 0.001) progress = target;
+
+    // Two back-to-back door cycles share the exact same mechanism:
+    //   0->1  cycle 1 opens  (HELLO splits apart)
+    //   1->2  floor-01 content crossfades, doors stay open
+    //   2->3  cycle 1 closes (HELLO reforms)
+    //   3->4  cycle 2 opens  (now showing "ABOUT ME" — swapped in the
+    //         instant the doors were fully shut, so the cut is invisible)
+    //   4->5  floor-02 content holds, doors stay open
+    //   5->6  cycle 2 closes (ABOUT ME reforms, then swaps)
+    //   6->7  cycle 3 opens  (now showing "MY PROJECT", same swap timing)
+    let doorProgress;
+    if (progress <= 1) {
+      doorProgress = progress;
+    } else if (progress <= 2) {
+      doorProgress = 1;
+    } else if (progress <= 3) {
+      doorProgress = clamp(3 - progress, 0, 1);
+    } else if (progress <= 4) {
+      doorProgress = clamp(progress - 3, 0, 1);
+    } else if (progress <= 5) {
+      doorProgress = 1;
+    } else if (progress <= 6) {
+      doorProgress = clamp(6 - progress, 0, 1);
+    } else if (progress <= 7) {
+      doorProgress = clamp(progress - 6, 0, 1);
+    } else if (progress <= 8) {
+      doorProgress = 1;
+    } else if (progress <= 9) {
+      doorProgress = clamp(9 - progress, 0, 1);
+    } else {
+      doorProgress = clamp(progress - 9, 0, 1);
+    }
+    const eased = doorProgress * doorProgress * (3 - 2 * doorProgress); // smoothstep
+
+    // phase 2: in-place content crossfade, driven only by progress 1->2
+    const swapProgress = clamp(progress - 1, 0, 1);
+    const swapEased = swapProgress * swapProgress * (3 - 2 * swapProgress);
+
+    // swap the door word right as each close begins (progress 2, then 5),
+    // while the doors are still parked fully open — so the *closing*
+    // motion itself is what reforms the next word, instead of closing
+    // back into the old word and only then switching it.
+    let desiredWordIndex = 0;
+    if (progress > 2) desiredWordIndex = 1;
+    if (progress > 5) desiredWordIndex = 2;
+    if (progress > 8) desiredWordIndex = 3;
+    if (desiredWordIndex !== currentWordIndex) {
+      currentWordIndex = desiredWordIndex;
+      const word = DOOR_WORDS[currentWordIndex];
+      doorTextLeft.textContent = word;
+      doorTextRight.textContent = word;
+      measureWord.textContent = word;
+      measureAndLayout();
+    }
+
+    // the word (HELLO, then ABOUT ME) splits into two halves and slides
+    // apart like elevator doors, parking open at the sides — it stays
+    // fully visible the whole time.
+    const travel = doorTravel();
+    doorLeft.style.transform = `translateX(${-eased * travel}px)`;
+    doorRight.style.transform = `translateX(${eased * travel}px)`;
+
+    // fade toward a near-invisible watermark as the doors open — never
+    // fully gone, but faint enough that it doesn't visually compete with
+    // the floor's own content (the project image especially) once open.
+    // Right after a floor-number tap though, briefly hold it clearly
+    // readable so you actually get to see the destination's name land,
+    // instead of it nearly vanishing before you can read it.
+    let doorOpacity = 1 - eased * 0.97;
+    if (performance.now() < justJumpedUntil) {
+      doorOpacity = Math.max(doorOpacity, 0.85);
+    }
+    doorLeft.style.opacity = doorOpacity;
+    doorRight.style.opacity = doorOpacity;
+
+    // the frame is literally the gap the doors open up — same motion,
+    // not a separate animation. Stays put through phase 2.
+    card.style.width = (eased * travel * 2) + 'px';
+
+    // Clip every floor's content to that exact same gap. Content text can
+    // be wider than the frame (e.g. "OVER 3 YEARS EXPERIENCE"), and it's
+    // fixed to the full viewport, so without this it spills out past the
+    // card's edges and shows through the doors while they're still mostly
+    // shut/faded, overlapping the door word. This keeps it strictly
+    // inside the opening the doors have actually made so far.
+    const halfGap = eased * travel;
+    const clipLeft = Math.max(0, (window.innerWidth / 2) - halfGap);
+    const clipRight = Math.max(0, (window.innerWidth / 2) - halfGap);
+    const contentClip = `inset(0 ${clipRight}px 0 ${clipLeft}px)`;
+    content.style.clipPath = contentClip;
+    aboutContent.style.clipPath = contentClip;
+    projectContent.style.clipPath = contentClip;
+    contactContent.style.clipPath = contentClip;
+
+    // foreground content fades AND rises in together as the doors finish
+    // opening, then its two stages crossfade in place for the rest of the
+    // scroll. The floor indicator fades in alongside it — hidden in the
+    // plain "HELLO" state, shown once the doors have opened. This is only
+    // for floor 01's cycle-1 content — it stays hidden through cycle 2.
+    const cycle1DoorProgress = progress <= 3 ? doorProgress : 0;
+    const floor0 = floorReveal(progress, 0, cycle1DoorProgress, true);
+    content.style.opacity = floor0.opacity;
+    content.style.transform = `translateY(${floor0.translateY}px)`;
+
+    // mirror of floor0, but for the *second* door-opening cycle (the
+    // ABOUT ME floor) — same fade+rise treatment once those doors have
+    // finished opening. Bounded to its own phase (3-6) so it doesn't
+    // bleed into cycle 3.
+    const cycle2DoorProgress = (progress > 3 && progress <= 6) ? doorProgress : 0;
+    const floor1 = floorReveal(progress, 3, cycle2DoorProgress, true);
+    aboutContent.style.opacity = floor1.opacity;
+    aboutContent.style.transform = `translateY(${floor1.translateY}px)`;
+
+    // same again for the *third* door-opening cycle (MY PROJECT) — bounded
+    // to its own phase (6-9) so it doesn't bleed into cycle 4
+    const cycle3DoorProgress = (progress > 6 && progress <= 9) ? doorProgress : 0;
+    const floor2 = floorReveal(progress, 6, cycle3DoorProgress, true);
+    projectContent.style.opacity = floor2.opacity;
+    projectContent.style.transform = `translateY(${floor2.translateY}px)`;
+    // only clickable once this floor's content has actually faded
+    // mostly into view — otherwise the full-bleed teaser div (inset:0)
+    // would silently swallow clicks meant for other floors even while
+    // invisible, since opacity alone doesn't affect pointer-events
+    if (stageProject) stageProject.style.pointerEvents = floor2.opacity > 0.5 ? 'auto' : 'none';
+
+    // same again for the *fourth* door-opening cycle (CONTACT ME) — final
+    // floor, so it only ever arrives, never departs
+    const cycle4DoorProgress = progress > 9 ? doorProgress : 0;
+    const floor3 = floorReveal(progress, 9, cycle4DoorProgress, false);
+    contactContent.style.opacity = floor3.opacity;
+    contactContent.style.transform = `translateY(${floor3.translateY}px)`;
+
+    // the dial itself stays visible once revealed — unlike the floor-01
+    // text, it should NOT fade out again while the doors close and reopen
+    // on later floors; it only hides at the very start, before any scrolling.
+    if (progress > 0.5) indicatorShown = true;
+    else if (progress < 0.05) indicatorShown = false;
+    floorIndicator.style.opacity = indicatorShown ? 1 : 0;
+
+    // the needle only cares about which floor we've actually *arrived* at —
+    // it sits at the current floor through that floor's own door open/close,
+    // and does not start moving toward the next floor while that floor's
+    // doors are still opening. It only commits once those doors have fully
+    // finished opening (same "doors are open" threshold the arrival ding
+    // uses). committedFloor is persistent (not re-derived from progress
+    // alone) so that while a floor's doors are mid-closing — departing
+    // toward the *next* floor — the needle holds at the floor just left,
+    // rather than snapping back to floor 0.
+    //
+    // The floor-0 case uses a strict "< 3" (not "<= 3") on purpose: a
+    // tap-to-floor jump snaps `progress` straight to a destination
+    // cycle's start (0, 3, 6 or 9) and then HOLDS it there, closed, for
+    // a beat before opening. Floor 1's cycle starts at exactly 3 — the
+    // same value floor 0's old "<= 3" fallback matched — so a jump to
+    // floor 1 from floor 2 or 3 used to get its committedFloor yanked
+    // back to 0 for the whole closed hold (then correctly on to 1 once
+    // its door opened), which is exactly the "wrong intermediate floor"
+    // flash. With "< 3", progress===3 no longer satisfies either this
+    // fallback or the floor-1 branch above it, so committedFloor simply
+    // holds at wherever the elevator actually came from until floor 1's
+    // own door is confirmed open — matching how floors 1-3 already
+    // behave, with no detour.
+    if (progress > 9 && doorProgress >= 0.995) {
+      committedFloor = 3;
+    } else if (progress > 6 && doorProgress >= 0.995) {
+      committedFloor = 2;
+    } else if (progress > 3 && doorProgress >= 0.995) {
+      committedFloor = 1;
+    } else if (progress < 3) {
+      committedFloor = 0;
+    }
+    const targetFloor = committedFloor;
+
+    // only the number for the floor we're actually on stays fully lit —
+    // every other number (the never-reachable one) sits dim.
+    // The needle itself is untouched by this.
+    for (let i = 0; i < dialNums.length; i++) {
+      dialNums[i].style.opacity = i === targetFloor ? 1 : 0.2;
+    }
+
+    // Driven directly off the SAME `eased` value that moves the door
+    // panels themselves — not a separate follow-up easing — so the
+    // needle's sweep and the door's opening are the exact same motion,
+    // starting and finishing together. While a floor is holding or
+    // closing, committedFloor already equals the live floor, so this
+    // collapses to a steady committedFloor (no change from before).
+    const liveFloorIndex = clamp(Math.floor(progress / 3), 0, 3);
+    needleProgress = committedFloor + (liveFloorIndex - committedFloor) * clamp(eased, 0, 1);
+    // same 45°-per-floor grid as the five printed numbers (-180 at "0",
+    // -135 at "1", -90 at "2", -45 at "3", 0 at "4") — this site now
+    // drives it between the first four stops
+    const needleDeg = -180 + 60 * needleProgress;
+    needleGroup.style.transform = `rotate(${needleDeg}deg)`;
+    // the outgoing floor rises and shrinks away above, the incoming one
+    // rises up into place from below — like the cab passing a floor
+    stageName.style.opacity = clamp(1 - swapEased * 1.3, 0, 1);
+    stageName.style.transform = `translateY(${-swapEased * 110}px) scale(${1 - swapEased * 0.08})`;
+    stageRole.style.opacity = clamp((swapEased - 0.15) / 0.85, 0, 1);
+    stageRole.style.transform = `translateY(${(1 - swapEased) * 110}px) scale(${0.94 + swapEased * 0.06})`;
+
+    scrollCue.style.opacity = progress > 0.03 ? 0 : 1;
+
+    // sound: a soft tick while actively sliding, one ding the moment the
+    // doors finish opening (resets so it can ding again if closed+reopened)
+    if (progress !== target && doorProgress > 0.01 && doorProgress < 0.99) {
+      playSlideTick();
+    }
+    if (doorProgress >= 0.995 && !doorsDingPlayed) {
+      doorsDingPlayed = true;
+      playDing();
+    } else if (doorProgress < 0.9) {
+      doorsDingPlayed = false;
+    }
+
+    if (progress !== target || needleProgress !== targetFloor) {
+      raf = requestAnimationFrame(render);
+    } else {
+      raf = null;
+    }
+  }
+
+  function bump(delta){
+    target = clamp(target + delta, 0, MAX_PROGRESS);
+    if (!raf) raf = requestAnimationFrame(render);
+  }
+
+  // Tapping a floor number on the indicator cuts straight to that floor
+  // Tapping a floor number cuts straight to that floor's own door/content
+  // already shut, then plays just the opening there — no travelling
+  // through (and flashing past) every floor in between.
+  // Floor 0 alone has its own internal crossfade mid-hold (name -> role
+  // title), so its target has to land before that starts (progress 1-2
+  // is "THET" fading into "UX / UI DESIGNER"); 1.1 sits safely in the
+  // "THET" part rather than landing mid-crossfade with both overlapping.
+  const FLOOR_TARGETS = [1.1, 4.5, 7.5, MAX_PROGRESS];
+  function goToFloor(i){
+    ensureAudio();
+    // cancel any still-pending "open" from a previous tap so clicking
+    // another floor mid-pause doesn't fire the old one on top of the new
+    if (pendingOpenTimer) { clearTimeout(pendingOpenTimer); pendingOpenTimer = null; }
+
+    const destOpen = clamp(FLOOR_TARGETS[i], 0, MAX_PROGRESS);
+    const destCycleStart = i * 3;
+    const currentFloorIndex = clamp(Math.floor(progress / 3), 0, 3);
+
+    if (currentFloorIndex !== i) {
+      // anchor the needle to where we're actually departing from, right
+      // now, before progress gets snapped below — belt-and-suspenders
+      // alongside the committedFloor fix above, so the indicator can
+      // never reflect a floor we were never really on, even for a
+      // single frame, while the doors sit closed mid-jump
+      committedFloor = currentFloorIndex;
+      progress = destCycleStart;
+      currentWordIndex = i;
+      const word = DOOR_WORDS[i];
+      doorTextLeft.textContent = word;
+      doorTextRight.textContent = word;
+      measureWord.textContent = word;
+      measureAndLayout();
+
+      // hold here, doors fully shut, so the destination's name actually
+      // gets seen — then open after a brief beat, rather than starting
+      // the open animation in the very same instant it lands
+      target = progress;
+      if (!raf) raf = requestAnimationFrame(render);
+      pendingOpenTimer = setTimeout(function(){
+        pendingOpenTimer = null;
+        target = destOpen;
+        justJumpedUntil = performance.now() + 1000;
+        if (!raf) raf = requestAnimationFrame(render);
+      }, 550);
+    } else {
+      target = destOpen;
+      justJumpedUntil = performance.now() + 1000;
+      if (!raf) raf = requestAnimationFrame(render);
+    }
+  }
+  const dialHitAreas = [
+    document.getElementById('hitFloor0'),
+    document.getElementById('hitFloor1'),
+    document.getElementById('hitFloor2'),
+    document.getElementById('hitFloor3')
+  ];
+  function setFloorPressed(i, isPressed){
+    if (dialHitAreas[i]) dialHitAreas[i].classList.toggle('pressed', isPressed);
+    if (dialNums[i]) dialNums[i].classList.toggle('pressed', isPressed);
+  }
+  dialHitAreas.forEach(function(el, i){
+    if (!el) return;
+    // pressed-in feedback — purely visual, independent of the actual
+    // navigation below, so it works the same for mouse and touch
+    el.addEventListener('pointerdown', function(){ setFloorPressed(i, true); });
+    el.addEventListener('pointerup', function(){ setFloorPressed(i, false); });
+    el.addEventListener('pointerleave', function(){ setFloorPressed(i, false); });
+    el.addEventListener('pointercancel', function(){ setFloorPressed(i, false); });
+
+    el.addEventListener('click', function(e){
+      e.stopPropagation();
+      goToFloor(i);
+    });
+    el.addEventListener('touchend', function(e){
+      e.preventDefault();
+      e.stopPropagation();
+      setFloorPressed(i, false);
+      goToFloor(i);
+    }, { passive:false });
+  });
+
+  // Going back up (through earlier floors) is slower than going down —
+  // same input, a gentler multiplier, so it doesn't feel rushed.
+  window.addEventListener('wheel', function(e){
+    // the Fusion case-study page scrolls normally (it has its own
+    // overflow-y:auto) — don't hijack that scroll into the elevator
+    if (projectDetailOpen) return;
+    e.preventDefault();
+    ensureAudio();
+    const rate = e.deltaY < 0 ? 0.0008 : 0.0012;
+    bump(e.deltaY * rate);
+  }, { passive:false });
+
+  let touchStartY = null;
+  window.addEventListener('touchstart', function(e){
+    if (projectDetailOpen) return;
+    ensureAudio();
+    touchStartY = e.touches[0].clientY;
+  }, { passive:true });
+  window.addEventListener('touchmove', function(e){
+    if (projectDetailOpen) return;
+    e.preventDefault();
+    if (touchStartY === null) return;
+    const y = e.touches[0].clientY;
+    const delta = touchStartY - y;
+    touchStartY = y;
+    const rate = delta < 0 ? 0.0014 : 0.0022;
+    bump(delta * rate);
+  }, { passive:false });
+
+  window.addEventListener('keydown', function(e){
+    if (projectDetailOpen) {
+      if (e.key === 'Escape') closeProjectDetail();
+      return;
+    }
+    if (e.key === 'ArrowDown' || e.key === 'PageDown') { ensureAudio(); bump(0.08); }
+    if (e.key === 'ArrowUp' || e.key === 'PageUp') { ensureAudio(); bump(-0.05); }
+  });
+
+  // Browsers only count click / touchend / keydown as a real "user
+  // gesture" for unlocking audio — mouse-wheel scrolling (our main
+  // input) does NOT count, so without this, audio silently never
+  // unlocks for anyone who only ever scrolls with a wheel/trackpad.
+  window.addEventListener('pointerdown', ensureAudio, { passive:true });
+  window.addEventListener('click', ensureAudio);
+  window.addEventListener('touchend', ensureAudio, { passive:true });
+
+  window.addEventListener('resize', function(){
+    measureAndLayout();
+    render();
+  });
+
+  // wrap each letter so a few can sit slightly tilted/offset and a few
+  // flicker, like something hand-tinkered rather than machine-set.
+  function jitterTitle(el){
+    if (!el) return;
+    const text = el.textContent;
+    el.innerHTML = '';
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      const span = document.createElement('span');
+      span.className = 'ch';
+      span.textContent = ch === ' ' ? '\u00A0' : ch;
+      // every third-ish letter gets a small playful tilt/offset
+      if (ch !== ' ' && ch !== '-' && i % 3 === 1) {
+        const rot = (((i * 37) % 11) - 5) * 1.6; // -8deg .. 8deg, deterministic
+        const ty = (((i * 53) % 7) - 3) * 1.5;   // -4.5px .. 4.5px
+        span.style.transform = `rotate(${rot.toFixed(1)}deg) translateY(${ty.toFixed(1)}px)`;
+      }
+      if (/[a-zA-Z]/.test(ch) && i % 5 === 2) {
+        span.classList.add('flicker');
+        span.style.animationDelay = (-(i * 0.37 % 2.6)).toFixed(2) + 's';
+      }
+      el.appendChild(span);
+    }
+  }
+  jitterTitle(document.getElementById('tinkerTitle'));
+  jitterTitle(document.getElementById('exploreTitle'));
+
+  measureAndLayout();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(measureAndLayout);
+  }
+  render();
+})();
+</script>
+
+</body>
+</html>
