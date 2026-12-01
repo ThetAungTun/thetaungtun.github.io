@@ -125,36 +125,6 @@
   }
   #soundHint.show{ opacity:1; }
 
-  /* ---------- Click-to-enter gate ----------
-     browsers refuse to start audio before a real click/tap/key press,
-     so this is shown instantly on load: one click anywhere unlocks
-     sound right away and reveals the site beneath it. */
-  #enterOverlay{
-    position:fixed;
-    inset:0;
-    z-index:1000;
-    background:var(--outer);
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    cursor:pointer;
-    transition:opacity .35s ease;
-  }
-  #enterOverlay.hide{
-    opacity:0;
-    pointer-events:none;
-  }
-  #enterText{
-    font-size:clamp(28px,5vw,44px);
-    color:var(--ink);
-    letter-spacing:1px;
-    animation:enterPulse 1.6s ease-in-out infinite;
-  }
-  @keyframes enterPulse{
-    0%,100%{ opacity:0.55; }
-    50%{ opacity:1; }
-  }
-
   /* ---------- Layers ---------- */
   #outer{
     position:fixed; inset:0;
@@ -672,10 +642,6 @@
 </head>
 <body>
 
-<div id="enterOverlay">
-  <div id="enterText" class="anton">Click to Enter</div>
-</div>
-
 <div id="floor-indicator">
   <svg viewBox="0 0 220 150" xmlns="http://www.w3.org/2000/svg">
     <!-- no dial background at all — four floor marks across the semicircle,
@@ -1090,24 +1056,6 @@
   const projectContent = document.getElementById('projectContent');
   const contactContent = document.getElementById('contactContent');
   const scrollCue = document.getElementById('scrollCue');
-  // ---- click-to-enter gate: the one gesture every browser requires
-  // before it will let any audio play. Clicking anywhere on it unlocks
-  // sound immediately and reveals the site; a key press or tap works
-  // too, so it's not mouse-only.
-  const enterOverlay = document.getElementById('enterOverlay');
-  function enterSite(){
-    if (!enterOverlay || enterOverlay.classList.contains('hide')) return;
-    ensureAudio();
-    enterOverlay.classList.add('hide');
-    setTimeout(function(){ enterOverlay.style.display = 'none'; }, 400);
-  }
-  if (enterOverlay) {
-    enterOverlay.addEventListener('click', enterSite);
-    enterOverlay.addEventListener('touchend', enterSite);
-    window.addEventListener('keydown', function(e){
-      if (!enterOverlay.classList.contains('hide')) enterSite();
-    });
-  }
 
   const soundToggle = document.getElementById('soundToggle');
   const floorIndicator = document.getElementById('floor-indicator');
@@ -1690,9 +1638,6 @@
     // the Fusion case-study page scrolls normally (it has its own
     // overflow-y:auto) — don't hijack that scroll into the elevator
     if (projectDetailOpen) return;
-    // don't let the elevator silently advance underneath the
-    // click-to-enter gate before it's been dismissed
-    if (enterOverlay && !enterOverlay.classList.contains('hide')) return;
     e.preventDefault();
     ensureAudio();
     const rate = e.deltaY < 0 ? 0.0008 : 0.0012;
@@ -1702,13 +1647,11 @@
   let touchStartY = null;
   window.addEventListener('touchstart', function(e){
     if (projectDetailOpen) return;
-    if (enterOverlay && !enterOverlay.classList.contains('hide')) return;
     ensureAudio();
     touchStartY = e.touches[0].clientY;
   }, { passive:true });
   window.addEventListener('touchmove', function(e){
     if (projectDetailOpen) return;
-    if (enterOverlay && !enterOverlay.classList.contains('hide')) return;
     e.preventDefault();
     if (touchStartY === null) return;
     const y = e.touches[0].clientY;
