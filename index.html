@@ -1045,23 +1045,42 @@
   // ---- Fusion case-study overlay (separate full page, own scroll) ----
   const projectDetail = document.getElementById('projectDetail');
   const pdBack = document.getElementById('pdBack');
-  function openProjectDetail(){
+  function openProjectDetail(updateUrl){
     projectDetailOpen = true;
     projectDetail.classList.add('open');
     projectDetail.scrollTop = 0;
+    if (updateUrl !== false) {
+      history.pushState({ project: 'fusion' }, '', '#fusion');
+    }
   }
-  function closeProjectDetail(){
+  function closeProjectDetail(updateUrl){
     projectDetailOpen = false;
     projectDetail.classList.remove('open');
+    if (updateUrl !== false) {
+      history.pushState({}, '', location.pathname + location.search);
+    }
   }
   // the whole project teaser (image + title) on the MY PROJECT floor
   // opens the full case study — it's the only clickable thing there
   const stageProject = document.getElementById('stageProject');
   if (stageProject) {
     stageProject.style.cursor = 'pointer';
-    stageProject.addEventListener('click', openProjectDetail);
+    stageProject.addEventListener('click', function(){ openProjectDetail(true); });
   }
-  if (pdBack) pdBack.addEventListener('click', closeProjectDetail);
+  if (pdBack) pdBack.addEventListener('click', function(){ closeProjectDetail(true); });
+
+  // keep the browser's own Back/Forward buttons, and a direct #fusion
+  // link on load, in sync with the overlay
+  window.addEventListener('popstate', function(){
+    if (location.hash === '#fusion') {
+      openProjectDetail(false);
+    } else {
+      closeProjectDetail(false);
+    }
+  });
+  if (location.hash === '#fusion') {
+    openProjectDetail(false);
+  }
 
   // ---------- Sound (synthesized, no audio files needed) ----------
   let soundOn = true;
