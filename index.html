@@ -125,6 +125,41 @@
   }
   #soundHint.show{ opacity:1; }
 
+  /* ---------- Click-to-enter gate ----------
+     browsers refuse to start audio before a real click/tap/key press,
+     so this is shown instantly on load: one click/tap/key unlocks
+     sound right away and reveals the site beneath it. Minimal,
+     bracket-style prompt rather than a big centered headline — same
+     navy/indigo palette as the rest of the site, nothing new added. */
+  #enterOverlay{
+    position:fixed;
+    inset:0;
+    z-index:1000;
+    background:var(--outer);
+    cursor:pointer;
+    transition:opacity .35s ease;
+    font-family:'IBM Plex Sans','Helvetica Neue',sans-serif;
+  }
+  #enterOverlay.hide{
+    opacity:0;
+    pointer-events:none;
+  }
+  #enterPrompt{
+    position:absolute;
+    bottom:48px;
+    left:50%;
+    transform:translateX(-50%);
+    font-size:12px;
+    letter-spacing:3px;
+    color:var(--ink);
+    text-transform:uppercase;
+    animation:enterBlink 1.4s steps(1) infinite;
+  }
+  @keyframes enterBlink{
+    0%,49%{ opacity:1; }
+    50%,100%{ opacity:0.35; }
+  }
+
   /* ---------- Layers ---------- */
   #outer{
     position:fixed; inset:0;
@@ -642,6 +677,10 @@
 </head>
 <body>
 
+<div id="enterOverlay">
+  <div id="enterPrompt">[ Click to Enter ]</div>
+</div>
+
 <div id="floor-indicator">
   <svg viewBox="0 0 220 150" xmlns="http://www.w3.org/2000/svg">
     <!-- no dial background at all — four floor marks across the semicircle,
@@ -1056,6 +1095,24 @@
   const projectContent = document.getElementById('projectContent');
   const contactContent = document.getElementById('contactContent');
   const scrollCue = document.getElementById('scrollCue');
+
+  // ---- click-to-enter gate: the one gesture every browser requires
+  // before it will let any audio play. Clicking/tapping/pressing a key
+  // anywhere on it unlocks sound immediately and reveals the site.
+  const enterOverlay = document.getElementById('enterOverlay');
+  function enterSite(){
+    if (!enterOverlay || enterOverlay.classList.contains('hide')) return;
+    ensureAudio();
+    enterOverlay.classList.add('hide');
+    setTimeout(function(){ enterOverlay.style.display = 'none'; }, 400);
+  }
+  if (enterOverlay) {
+    enterOverlay.addEventListener('click', enterSite);
+    enterOverlay.addEventListener('touchend', enterSite);
+    window.addEventListener('keydown', function(e){
+      if (!enterOverlay.classList.contains('hide')) enterSite();
+    });
+  }
 
   const soundToggle = document.getElementById('soundToggle');
   const floorIndicator = document.getElementById('floor-indicator');
@@ -1638,6 +1695,9 @@
     // the Fusion case-study page scrolls normally (it has its own
     // overflow-y:auto) — don't hijack that scroll into the elevator
     if (projectDetailOpen) return;
+    // don't let the elevator silently advance underneath the
+    // click-to-enter gate before it's been dismissed
+    if (enterOverlay && !enterOverlay.classList.contains('hide')) return;
     e.preventDefault();
     ensureAudio();
     const rate = e.deltaY < 0 ? 0.0008 : 0.0012;
@@ -1647,11 +1707,13 @@
   let touchStartY = null;
   window.addEventListener('touchstart', function(e){
     if (projectDetailOpen) return;
+    if (enterOverlay && !enterOverlay.classList.contains('hide')) return;
     ensureAudio();
     touchStartY = e.touches[0].clientY;
   }, { passive:true });
   window.addEventListener('touchmove', function(e){
     if (projectDetailOpen) return;
+    if (enterOverlay && !enterOverlay.classList.contains('hide')) return;
     e.preventDefault();
     if (touchStartY === null) return;
     const y = e.touches[0].clientY;
