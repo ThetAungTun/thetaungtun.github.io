@@ -1812,11 +1812,13 @@
         goingUpClip.classList.add('go');
         setTimeout(function(){
           if (introGate) introGate.classList.add('hide');
-          bump(0.18);
+          // doors stay fully closed on HELLO here — no automatic
+          // crack-open. They only open once the person actually
+          // scrolls (or uses the arrow keys), same as every floor
+          // change after this one.
         }, 650);
       } else {
         if (introGate) introGate.classList.add('hide');
-        bump(0.18);
       }
     }, fillEl ? 620 : 0);
   }
