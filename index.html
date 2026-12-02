@@ -434,7 +434,10 @@
   }
   .stage .contact-head{
     font-size:clamp(38px,9.8vw,112px);
-    line-height:1.05;
+    /* was 1.05 — "Have a project" / "in mind?" read as cramped at this
+       size/weight. More air between the two lines; size, color and
+       position unchanged. */
+    line-height:1.15;
     color:var(--ink);
     max-width:min(74vw,660px);
   }
