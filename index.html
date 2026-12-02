@@ -393,7 +393,9 @@
   }
 
   /* ---------- Entry gate: "GOING UP", outline only, fills solid on
-     click, then fades away to reveal the HELLO doors underneath ---------- */
+     click, then slides up and out as "HELLO" pushes up into its place
+     from underneath — then the gate fades away to reveal the HELLO
+     doors underneath ---------- */
   #introGate{
     position:fixed;
     inset:0;
@@ -409,6 +411,11 @@
     opacity:0;
     pointer-events:none;
   }
+  .goingUpClip{
+    position:relative;
+    overflow:hidden;
+    display:inline-block;
+  }
   .goingUpText{
     font-size:clamp(60px,14vw,180px);
     line-height:1;
@@ -416,12 +423,27 @@
     color:transparent;
     -webkit-text-stroke:1.6px var(--ink);
     text-stroke:1.6px var(--ink);
-    transition:color .55s ease;
+    transition:color .3s ease, transform .6s cubic-bezier(.65,0,.35,1);
     user-select:none;
     text-align:center;
   }
   .goingUpText.filled{
     color:var(--ink);
+  }
+  #helloIncoming{
+    position:absolute;
+    left:0; top:0;
+    width:100%;
+    color:var(--ink);
+    -webkit-text-stroke:0;
+    text-stroke:0;
+    transform:translateY(100%);
+  }
+  .goingUpClip.go #goingUpText{
+    transform:translateY(-100%);
+  }
+  .goingUpClip.go #helloIncoming{
+    transform:translateY(0%);
   }
 </style>
 <style>
@@ -716,7 +738,10 @@
 <div id="soundHint">tap to enable sound</div>
 
 <div id="introGate">
-  <div class="goingUpText anton" id="goingUpText">GOING UP</div>
+  <div class="goingUpClip" id="goingUpClip">
+    <div class="goingUpText anton" id="goingUpText">GOING UP</div>
+    <div class="goingUpText anton" id="helloIncoming">HELLO</div>
+  </div>
 </div>
 
 <div id="outer"></div>
@@ -1094,7 +1119,9 @@
   const scrollCue = document.getElementById('scrollCue');
 
   const introGate = document.getElementById('introGate');
+  const goingUpClip = document.getElementById('goingUpClip');
   const goingUpText = document.getElementById('goingUpText');
+  const helloIncoming = document.getElementById('helloIncoming');
   let entered = false;
 
   const soundToggle = document.getElementById('soundToggle');
@@ -1724,52 +1751,24 @@
   window.addEventListener('click', ensureAudio);
   window.addEventListener('touchend', ensureAudio, { passive:true });
 
-  // A glitchy "decode" reveal — each letter flickers through random
-  // characters and locks into place at its own random moment, instead
-  // of all resolving in lockstep. Mirrors the scrambled sign-off reveal
-  // (e.g. a number dissolving into a greeting word) rather than a plain
-  // crossfade.
-  const SCRAMBLE_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  function scrambleText(el, finalText, duration){
-    return new Promise(function(resolve){
-      const len = finalText.length;
-      const lockAt = [];
-      for (let i = 0; i < len; i++) lockAt.push(0.3 + Math.random() * 0.65);
-      const start = performance.now();
-      function frame(now){
-        const t = Math.min(1, (now - start) / duration);
-        let out = '';
-        for (let i = 0; i < len; i++){
-          const ch = finalText[i];
-          if (ch === ' ') { out += ' '; continue; }
-          out += (t >= lockAt[i]) ? ch : SCRAMBLE_CHARS[(Math.random() * SCRAMBLE_CHARS.length) | 0];
-        }
-        el.textContent = out;
-        if (t < 1) requestAnimationFrame(frame);
-        else { el.textContent = finalText; resolve(); }
-      }
-      requestAnimationFrame(frame);
-    });
-  }
-
   // The entry gate: "GOING UP" sits outline-only (no fill) until the
-  // first click, which fills the letters solid and scrambles them into
-  // "HELLO" — the word decoding itself rather than just fading — then
-  // the gate drops away into the real first floor: the doors, already
-  // reading HELLO underneath, cracking open. One click, one continuous
-  // gesture, no separate throwaway overlay.
+  // first click, which fills it solid, then the whole word slides
+  // straight up and out of view while "HELLO" pushes up into its place
+  // from underneath — a single clean vertical swap, not a crossfade.
+  // Once HELLO is in place, the gate drops away into the real first
+  // floor: the doors, already reading HELLO underneath, cracking open.
+  // One click, one continuous gesture, no separate throwaway overlay.
   function enterSite(){
     if (entered) return;
     entered = true;
     ensureAudio();
-    if (goingUpText) {
+    if (goingUpClip && goingUpText) {
       goingUpText.classList.add('filled');
-      scrambleText(goingUpText, 'HELLO', 650).then(function(){
-        setTimeout(function(){
-          if (introGate) introGate.classList.add('hide');
-          bump(0.18);
-        }, 180);
-      });
+      goingUpClip.classList.add('go');
+      setTimeout(function(){
+        if (introGate) introGate.classList.add('hide');
+        bump(0.18);
+      }, 650);
     } else {
       setTimeout(function(){
         if (introGate) introGate.classList.add('hide');
