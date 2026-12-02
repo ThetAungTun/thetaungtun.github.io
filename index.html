@@ -417,6 +417,7 @@
     display:inline-block;
   }
   .goingUpText{
+    position:relative;
     font-size:clamp(60px,14vw,180px);
     line-height:1;
     white-space:nowrap;
@@ -427,8 +428,28 @@
     user-select:none;
     text-align:center;
   }
-  .goingUpText.filled{
+  /* a solid-color duplicate of the same word, sitting exactly on top of
+     the outline, clipped so only the bottom portion shows — animating
+     that clip line upward reads as the letters filling like a rising
+     liquid level, the way the reference site's loading number fills in */
+  .goingUpFill{
+    position:absolute;
+    left:0; top:0;
+    width:100%;
+    display:block;
     color:var(--ink);
+    -webkit-text-stroke:0;
+    text-stroke:0;
+    clip-path:inset(100% 0 0 0);
+    animation:goingUpFillRise 2.6s ease-in-out infinite;
+    pointer-events:none;
+  }
+  @keyframes goingUpFillRise{
+    0%{ clip-path:inset(100% 0 0 0); }
+    60%{ clip-path:inset(0% 0 0 0); }
+    82%{ clip-path:inset(0% 0 0 0); }
+    88%{ clip-path:inset(100% 0 0 0); }
+    100%{ clip-path:inset(100% 0 0 0); }
   }
   #helloIncoming{
     position:absolute;
@@ -441,6 +462,22 @@
   }
   .goingUpClip.go #goingUpText{
     transform:translateY(-100%);
+  }
+  #enterHint{
+    position:absolute;
+    left:50%;
+    bottom:56px;
+    transform:translateX(-50%);
+    font-size:12px;
+    letter-spacing:3px;
+    color:var(--dim);
+    text-transform:uppercase;
+    white-space:nowrap;
+    animation:enterHintPulse 1.8s ease-in-out infinite;
+  }
+  @keyframes enterHintPulse{
+    0%,100%{ opacity:0.45; }
+    50%{ opacity:1; }
   }
   .goingUpClip.go #helloIncoming{
     transform:translateY(0%);
@@ -739,9 +776,10 @@
 
 <div id="introGate">
   <div class="goingUpClip" id="goingUpClip">
-    <div class="goingUpText anton" id="goingUpText">GOING UP</div>
+    <div class="goingUpText anton" id="goingUpText">GOING UP<span class="goingUpFill anton" aria-hidden="true">GOING UP</span></div>
     <div class="goingUpText anton" id="helloIncoming">HELLO</div>
   </div>
+  <div id="enterHint">[ Click to Enter ]</div>
 </div>
 
 <div id="outer"></div>
@@ -1752,18 +1790,19 @@
   window.addEventListener('touchend', ensureAudio, { passive:true });
 
   // The entry gate: "GOING UP" sits outline-only (no fill) until the
-  // first click, which fills it solid, then the whole word slides
-  // straight up and out of view while "HELLO" pushes up into its place
-  // from underneath — a single clean vertical swap, not a crossfade.
-  // Once HELLO is in place, the gate drops away into the real first
-  // floor: the doors, already reading HELLO underneath, cracking open.
-  // One click, one continuous gesture, no separate throwaway overlay.
+  // first click. The rising-fill animation just keeps looping as it was
+  // — clicking doesn't snap it solid or otherwise announce itself —
+  // and the whole word simply slides straight up and out of view while
+  // "HELLO" pushes up into its place from underneath — a single clean
+  // vertical swap, not a crossfade. Once HELLO is in place, the gate
+  // drops away into the real first floor: the doors, already reading
+  // HELLO underneath, cracking open. One click, one continuous
+  // gesture, no separate throwaway overlay.
   function enterSite(){
     if (entered) return;
     entered = true;
     ensureAudio();
     if (goingUpClip && goingUpText) {
-      goingUpText.classList.add('filled');
       goingUpClip.classList.add('go');
       setTimeout(function(){
         if (introGate) introGate.classList.add('hide');
