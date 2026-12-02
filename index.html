@@ -171,7 +171,20 @@
     transform:translateX(-50%);
     background:var(--card);
     z-index:2;
-    box-shadow:0 0 80px rgba(0,0,0,0.25);
+    /* A flat, un-blurred backing strip, exactly as wide as the bevels and
+       filled with the SAME --outer variable as the page background. It
+       sits first (frontmost of the two shadows) so it fully covers the
+       soft blurred shadow right behind the bevels — which is exactly
+       where the beveled edges' triangular corner cuts reveal whatever is
+       behind them. Without this, that cut-away area showed the blurred
+       shadow darkening --outer instead of plain --outer, producing a
+       visible color seam at each corner. The straight run of the bevels
+       is unaffected: the opaque bevel strip already paints over this
+       backing there, same as before. Beyond the bevel width, the original
+       soft shadow still shows exactly as it did. */
+    box-shadow:
+      0 0 0 var(--bevel-w) var(--outer),
+      0 0 80px rgba(0,0,0,0.25);
     --bevel-w:clamp(10px, 1.1vw, 16px);
     --bevel-cut-h:min(13px, var(--bevel-w));
   }
