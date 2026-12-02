@@ -1553,6 +1553,8 @@
   let target = 0;
   let justJumpedUntil = 0; // performance.now() timestamp; see doorOpacity below
   let pendingOpenTimer = null;
+  let closingTimer = null;
+  let closingEl = null; // whichever floor's content is mid-fade-out from a dial jump
   let raf = null;
   let halfWidth = 0;
   let currentWordIndex = 0;
@@ -1757,8 +1759,15 @@
     // for floor 01's cycle-1 content — it stays hidden through cycle 2.
     const cycle1DoorProgress = progress <= 3 ? doorProgress : 0;
     const floor0 = floorReveal(progress, 0, cycle1DoorProgress, true);
-    content.style.opacity = floor0.opacity;
-    content.style.transform = `translateY(${floor0.translateY}px)`;
+    // closingEl is mid its own short, hand-written fade-out from a dial
+    // jump (see goToFloor) — progress hasn't been snapped to the new
+    // floor yet while that plays, so without this guard this still-live
+    // loop would just reassert the old opacity/transform on top of it
+    // every single frame, undoing the fade before it can be seen.
+    if (content !== closingEl) {
+      content.style.opacity = floor0.opacity;
+      content.style.transform = `translateY(${floor0.translateY}px)`;
+    }
 
     // mirror of floor0, but for the *second* door-opening cycle (the
     // ABOUT ME floor) — same fade+rise treatment once those doors have
@@ -1766,15 +1775,19 @@
     // bleed into cycle 3.
     const cycle2DoorProgress = (progress > 3 && progress <= 6) ? doorProgress : 0;
     const floor1 = floorReveal(progress, 3, cycle2DoorProgress, true);
-    aboutContent.style.opacity = floor1.opacity;
-    aboutContent.style.transform = `translateY(${floor1.translateY}px)`;
+    if (aboutContent !== closingEl) {
+      aboutContent.style.opacity = floor1.opacity;
+      aboutContent.style.transform = `translateY(${floor1.translateY}px)`;
+    }
 
     // same again for the *third* door-opening cycle (MY PROJECT) — bounded
     // to its own phase (6-9) so it doesn't bleed into cycle 4
     const cycle3DoorProgress = (progress > 6 && progress <= 9) ? doorProgress : 0;
     const floor2 = floorReveal(progress, 6, cycle3DoorProgress, true);
-    projectContent.style.opacity = floor2.opacity;
-    projectContent.style.transform = `translateY(${floor2.translateY}px)`;
+    if (projectContent !== closingEl) {
+      projectContent.style.opacity = floor2.opacity;
+      projectContent.style.transform = `translateY(${floor2.translateY}px)`;
+    }
     // only clickable once this floor's content has actually faded
     // mostly into view — otherwise the full-bleed teaser div (inset:0)
     // would silently swallow clicks meant for other floors even while
@@ -1785,8 +1798,10 @@
     // floor, so it only ever arrives, never departs
     const cycle4DoorProgress = progress > 9 ? doorProgress : 0;
     const floor3 = floorReveal(progress, 9, cycle4DoorProgress, false);
-    contactContent.style.opacity = floor3.opacity;
-    contactContent.style.transform = `translateY(${floor3.translateY}px)`;
+    if (contactContent !== closingEl) {
+      contactContent.style.opacity = floor3.opacity;
+      contactContent.style.transform = `translateY(${floor3.translateY}px)`;
+    }
 
     // the dial itself stays visible once revealed — unlike the floor-01
     // text, it should NOT fade out again while the doors close and reopen
@@ -1891,42 +1906,72 @@
   // is "THET" fading into "UX / UI DESIGNER"); 1.1 sits safely in the
   // "THET" part rather than landing mid-crossfade with both overlapping.
   const FLOOR_TARGETS = [1.1, 4.5, 7.5, MAX_PROGRESS];
+  const FLOOR_CONTENT_ELS = [content, aboutContent, projectContent, contactContent];
+  // Undo whatever a previous, interrupted fade-out left in place — the
+  // inline transition exists only for that one brief fade, and render()
+  // drives this element's opacity directly every frame the rest of the
+  // time, so a leftover transition would make ordinary scroll-driven
+  // updates feel laggy instead of instant-and-continuous like they should.
+  function clearClosingFade(){
+    if (closingTimer) { clearTimeout(closingTimer); closingTimer = null; }
+    if (closingEl) { closingEl.style.transition = ''; closingEl = null; }
+  }
+
   function goToFloor(i){
     ensureAudio();
     // cancel any still-pending "open" from a previous tap so clicking
     // another floor mid-pause doesn't fire the old one on top of the new
     if (pendingOpenTimer) { clearTimeout(pendingOpenTimer); pendingOpenTimer = null; }
+    clearClosingFade();
 
     const destOpen = clamp(FLOOR_TARGETS[i], 0, MAX_PROGRESS);
     const destCycleStart = i * 3;
     const currentFloorIndex = clamp(Math.floor(progress / 3), 0, 3);
 
     if (currentFloorIndex !== i) {
-      // anchor the needle to where we're actually departing from, right
-      // now, before progress gets snapped below — belt-and-suspenders
-      // alongside the committedFloor fix above, so the indicator can
-      // never reflect a floor we were never really on, even for a
-      // single frame, while the doors sit closed mid-jump
-      committedFloor = currentFloorIndex;
-      progress = destCycleStart;
-      currentWordIndex = i;
-      const word = DOOR_WORDS[i];
-      doorTextLeft.textContent = word;
-      doorTextRight.textContent = word;
-      measureWord.textContent = word;
-      measureAndLayout();
+      // The current floor's content used to just vanish here — progress
+      // got snapped straight to the destination's shut-door position in
+      // one synchronous step, so whatever was on screen cut to invisible
+      // in a single frame instead of fading. Play a short, real fade-out
+      // on it first (its own CSS transition, independent of the main
+      // scroll-driven progress/target machinery, so this doesn't drag the
+      // needle or the door word through every floor in between).
+      const departingEl = FLOOR_CONTENT_ELS[currentFloorIndex];
+      departingEl.style.transition = 'opacity 260ms ease';
+      departingEl.style.opacity = 0;
+      closingEl = departingEl;
 
-      // hold here, doors fully shut, so the destination's name actually
-      // gets seen — then open after a brief beat, rather than starting
-      // the open animation in the very same instant it lands
-      target = progress;
-      if (!raf) raf = requestAnimationFrame(render);
-      pendingOpenTimer = setTimeout(function(){
-        pendingOpenTimer = null;
-        target = destOpen;
-        justJumpedUntil = performance.now() + 1000;
+      closingTimer = setTimeout(function(){
+        closingTimer = null;
+        departingEl.style.transition = '';
+        closingEl = null;
+
+        // anchor the needle to where we're actually departing from, right
+        // now, before progress gets snapped below — belt-and-suspenders
+        // alongside the committedFloor fix above, so the indicator can
+        // never reflect a floor we were never really on, even for a
+        // single frame, while the doors sit closed mid-jump
+        committedFloor = currentFloorIndex;
+        progress = destCycleStart;
+        currentWordIndex = i;
+        const word = DOOR_WORDS[i];
+        doorTextLeft.textContent = word;
+        doorTextRight.textContent = word;
+        measureWord.textContent = word;
+        measureAndLayout();
+
+        // hold here, doors fully shut, so the destination's name actually
+        // gets seen — then open after a brief beat, rather than starting
+        // the open animation in the very same instant it lands
+        target = progress;
         if (!raf) raf = requestAnimationFrame(render);
-      }, 550);
+        pendingOpenTimer = setTimeout(function(){
+          pendingOpenTimer = null;
+          target = destOpen;
+          justJumpedUntil = performance.now() + 1000;
+          if (!raf) raf = requestAnimationFrame(render);
+        }, 550);
+      }, 260);
     } else {
       target = destOpen;
       justJumpedUntil = performance.now() + 1000;
