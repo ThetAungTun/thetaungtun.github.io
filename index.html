@@ -301,7 +301,7 @@
   .stage .explore-title .ch.flicker{
     animation:flicker 2.6s linear infinite;
   }
-  /* ---------- MY PROJECT floor content ---------- */
+  /* ---------- SELECTED WORK floor content ---------- */
   #projectContent{
     position:fixed;
     inset:0;
@@ -309,27 +309,59 @@
     opacity:0;
     pointer-events:none;
   }
+  .stage .project-eyebrow{
+    margin-top:58px;
+    font-size:clamp(11px,1.3vw,13px);
+    letter-spacing:4px;
+    text-transform:uppercase;
+    color:var(--dim);
+  }
+  /* a plain hairline frame, not a rounded card with a drop shadow —
+     the image reads as a mounted exhibit, not an app-store screenshot */
+  .stage .project-frame{
+    margin:22px auto 30px;
+    padding:10px;
+    border:1px solid rgba(255,255,255,0.14);
+    border-radius:0;
+    max-width:min(90vw,1160px);
+  }
   .stage .project-shot{
     display:block;
-    max-width:85vw;
-    max-height:50vh;
+    max-width:100%;
+    max-height:68vh;
     width:auto;
     height:auto;
     object-fit:contain;
-    margin:110px auto 32px;
+    border-radius:0;
+    margin:0 auto;
   }
+  .stage .project-plate{
+    max-width:min(78vw,640px);
+    text-align:center;
+  }
+  .stage .project-cat{
+    font-size:clamp(11px,1.2vw,13px);
+    letter-spacing:2.5px;
+    text-transform:uppercase;
+    color:var(--dim);
+  }
+  /* the biggest single piece of type on the whole homepage — this
+     floor is the visual climax, so its title scale says so, outsizing
+     every other floor's headline rather than matching them */
   .stage .project-head{
-    font-size:clamp(24px,5vw,56px);
-    line-height:1.05;
+    margin-top:10px;
+    font-size:clamp(44px,10vw,132px);
+    line-height:0.98;
     color:var(--ink);
     max-width:94vw;
     text-align:center;
   }
   .stage .project-sub{
-    margin-top:8px;
-    font-size:clamp(11px,1.2vw,13px);
+    margin-top:14px;
+    font-size:clamp(13px,1.5vw,16px);
+    line-height:1.5;
     color:var(--dim);
-    letter-spacing:1px;
+    letter-spacing:0.2px;
     max-width:80vw;
     text-align:center;
   }
@@ -769,7 +801,7 @@
 <div id="floor-indicator">
   <svg viewBox="0 0 220 150" xmlns="http://www.w3.org/2000/svg">
     <!-- no dial background at all — four floor marks across the semicircle,
-         one per actual floor (HELLO, ABOUT ME, MY PROJECT, CONTACT ME).
+         one per actual floor (HELLO, ABOUT ME, SELECTED WORK, CONTACT ME).
          The last stop is labeled G (ground), elevator-style, rather than
          a number. The needle only ever travels between these four. -->
     <!-- a bigger invisible circle sits behind each number purely as a
@@ -850,9 +882,15 @@
 
 <div id="projectContent">
   <div class="stage" id="stageProject">
-    <img class="project-shot" src="project-fusion.png" alt="Fusion app screens">
-    <div class="project-head anton">Fusion</div>
-    <div class="project-sub">Mobile Application</div>
+    <div class="project-eyebrow">Selected Work — 01</div>
+    <div class="project-frame">
+      <img class="project-shot" src="project-fusion.png" alt="Fusion app screens">
+    </div>
+    <div class="project-plate">
+      <div class="project-cat">Mobile Application</div>
+      <div class="project-head anton">Fusion</div>
+      <div class="project-sub">A fitness app designed to provide a personalized and complete fitness experience, helping users achieve their goals with simple and effective features.</div>
+    </div>
   </div>
 </div>
 
@@ -1224,7 +1262,7 @@
       history.pushState({}, '', location.pathname + location.search);
     }
   }
-  // the whole project teaser (image + title) on the MY PROJECT floor
+  // the whole project teaser (image + title) on the SELECTED WORK floor
   // opens the full case study — it's the only clickable thing there
   const stageProject = document.getElementById('stageProject');
   if (stageProject) {
@@ -1384,7 +1422,7 @@
   let committedFloor = 0;
   let projectDetailOpen = false; // true while the Fusion case-study overlay is showing
   const MAX_PROGRESS = 10;
-  const DOOR_WORDS = ['HELLO', 'ABOUT ME', 'MY PROJECT', 'CONTACT ME'];
+  const DOOR_WORDS = ['HELLO', 'ABOUT ME', 'SELECTED WORK', 'CONTACT ME'];
 
   function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
   function smoothstep(t){ const c = clamp(t, 0, 1); return c * c * (3 - 2 * c); }
@@ -1446,7 +1484,28 @@
   // seam lands inside the glyphs (through the double "L"), not between
   // two separate strings.
   function measureAndLayout(){
-    const wordWidth = measureWord.getBoundingClientRect().width;
+    // Reset to the natural, clamp-driven size on every attempt, then
+    // only override it smaller if even that natural size runs wider
+    // than the screen can comfortably show. "SELECTED WORK" is long
+    // enough that at the clamp's upper end it would otherwise run off
+    // both edges of the screen the way its shorter sibling words
+    // (HELLO, ABOUT ME, CONTACT ME) never do — so this scales just
+    // that word down to fit, and leaves every other word's sizing
+    // completely untouched (its natural width already fits).
+    measureWord.style.fontSize = '';
+    let wordWidth = measureWord.getBoundingClientRect().width;
+    const maxWordWidth = window.innerWidth * 0.92;
+    if (wordWidth > maxWordWidth) {
+      const naturalSize = parseFloat(getComputedStyle(measureWord).fontSize);
+      const scaledSize = naturalSize * (maxWordWidth / wordWidth);
+      measureWord.style.fontSize = scaledSize + 'px';
+      doorTextLeft.style.fontSize = scaledSize + 'px';
+      doorTextRight.style.fontSize = scaledSize + 'px';
+      wordWidth = measureWord.getBoundingClientRect().width;
+    } else {
+      doorTextLeft.style.fontSize = '';
+      doorTextRight.style.fontSize = '';
+    }
     halfWidth = Math.round(wordWidth / 2);
     const centerX = Math.round(window.innerWidth / 2);
     const overlap = 1.5; // hairline overlap so rounding never leaves a gap
@@ -1472,7 +1531,7 @@
     //         instant the doors were fully shut, so the cut is invisible)
     //   4->5  floor-02 content holds, doors stay open
     //   5->6  cycle 2 closes (ABOUT ME reforms, then swaps)
-    //   6->7  cycle 3 opens  (now showing "MY PROJECT", same swap timing)
+    //   6->7  cycle 3 opens  (now showing "SELECTED WORK", same swap timing)
     let doorProgress;
     if (progress <= 1) {
       doorProgress = progress;
@@ -1576,7 +1635,7 @@
     aboutContent.style.opacity = floor1.opacity;
     aboutContent.style.transform = `translateY(${floor1.translateY}px)`;
 
-    // same again for the *third* door-opening cycle (MY PROJECT) — bounded
+    // same again for the *third* door-opening cycle (SELECTED WORK) — bounded
     // to its own phase (6-9) so it doesn't bleed into cycle 4
     const cycle3DoorProgress = (progress > 6 && progress <= 9) ? doorProgress : 0;
     const floor2 = floorReveal(progress, 6, cycle3DoorProgress, true);
