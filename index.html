@@ -1725,10 +1725,20 @@
     // the floor's own content (the project image especially) once open.
     // Right after a floor-number tap though, briefly hold it clearly
     // readable so you actually get to see the destination's name land,
-    // instead of it nearly vanishing before you can read it.
+    // instead of it nearly vanishing before you can read it. That hold
+    // used to just let go in a single frame the instant the window
+    // expired — by then the content underneath had long since finished
+    // fading in (it isn't held back at all), so releasing the door's
+    // watermark in one step made the already-fully-revealed content
+    // behind it seem to pop into view out of nowhere. Ease the release
+    // itself over RELEASE_MS instead of cutting it off outright.
     let doorOpacity = 1 - eased * 0.97;
-    if (performance.now() < justJumpedUntil) {
-      doorOpacity = Math.max(doorOpacity, 0.85);
+    const holdLeft = justJumpedUntil - performance.now();
+    if (holdLeft > 0) {
+      const RELEASE_MS = 450;
+      const t = clamp(holdLeft / RELEASE_MS, 0, 1);
+      const holdEase = t * t * (3 - 2 * t);
+      doorOpacity = doorOpacity + (0.85 - doorOpacity) * holdEase;
     }
     doorLeft.style.opacity = doorOpacity;
     doorRight.style.opacity = doorOpacity;
