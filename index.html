@@ -1937,7 +1937,7 @@
       // scroll-driven progress/target machinery, so this doesn't drag the
       // needle or the door word through every floor in between).
       const departingEl = FLOOR_CONTENT_ELS[currentFloorIndex];
-      departingEl.style.transition = 'opacity 260ms ease';
+      departingEl.style.transition = 'opacity 420ms ease';
       departingEl.style.opacity = 0;
       closingEl = departingEl;
 
@@ -1970,8 +1970,8 @@
           target = destOpen;
           justJumpedUntil = performance.now() + 1000;
           if (!raf) raf = requestAnimationFrame(render);
-        }, 550);
-      }, 260);
+        }, 450);
+      }, 420);
     } else {
       target = destOpen;
       justJumpedUntil = performance.now() + 1000;
