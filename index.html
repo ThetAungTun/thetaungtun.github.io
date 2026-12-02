@@ -56,6 +56,34 @@
     cursor:pointer;
     pointer-events:auto;
   }
+  #floor-indicator .dial-hit:focus-visible{
+    outline:none;
+    stroke:var(--off-white);
+    stroke-width:1.5px;
+    fill:rgba(255,255,255,0.08);
+  }
+  /* one shared label, repositioned and relabeled per dot rather than
+     four separate tooltips — shows on hover AND keyboard focus, so
+     "what does 2 mean" is answered without a click or a guess, but
+     costs nothing visually until someone actually reaches for it */
+  #floorTooltip{
+    position:absolute;
+    left:0; top:0;
+    transform:translate(-50%,-165%);
+    font-size:10px;
+    letter-spacing:1.2px;
+    text-transform:uppercase;
+    color:var(--off-white);
+    background:rgba(5,15,40,0.85);
+    border:1px solid rgba(255,255,255,0.18);
+    padding:4px 9px;
+    border-radius:10px;
+    white-space:nowrap;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .15s ease;
+  }
+  #floorTooltip.show{ opacity:1; }
   #floor-indicator .dial-hit,
   #floor-indicator .dial-num{
     transform-box:fill-box;
@@ -484,21 +512,6 @@
     0%,100%{ opacity:0.45; }
     50%{ opacity:1; }
   }
-  /* a quiet way out for anyone who doesn't want the ride — jumps
-     straight to the case study instead of sitting through the open */
-  #skipIntro{
-    position:absolute;
-    left:24px;
-    bottom:28px;
-    font-size:11px;
-    letter-spacing:1.5px;
-    text-transform:uppercase;
-    color:var(--dim);
-    text-decoration:none;
-    opacity:0.55;
-    transition:opacity .2s ease;
-  }
-  #skipIntro:hover{ opacity:1; }
   .goingUpClip.go #helloIncoming .chRise{
     transform:translateY(0%);
   }
@@ -762,10 +775,10 @@
     <!-- a bigger invisible circle sits behind each number purely as a
          generous tap/click target, since the number glyph itself is too
          small to comfortably hit -->
-    <circle class="dial-hit" id="hitFloor0" cx="40"  cy="120"  r="26" fill="transparent"></circle>
-    <circle class="dial-hit" id="hitFloor1" cx="75"  cy="59.4" r="26" fill="transparent"></circle>
-    <circle class="dial-hit" id="hitFloor2" cx="145" cy="59.4" r="26" fill="transparent"></circle>
-    <circle class="dial-hit" id="hitFloor3" cx="180" cy="120"  r="26" fill="transparent"></circle>
+    <circle class="dial-hit" id="hitFloor0" cx="40"  cy="120"  r="26" fill="transparent" tabindex="0" role="button" aria-label="Home"></circle>
+    <circle class="dial-hit" id="hitFloor1" cx="75"  cy="59.4" r="26" fill="transparent" tabindex="0" role="button" aria-label="About"></circle>
+    <circle class="dial-hit" id="hitFloor2" cx="145" cy="59.4" r="26" fill="transparent" tabindex="0" role="button" aria-label="Projects"></circle>
+    <circle class="dial-hit" id="hitFloor3" cx="180" cy="120"  r="26" fill="transparent" tabindex="0" role="button" aria-label="Contact"></circle>
     <text class="dial-num" id="numFloor0" x="40"  y="120"   font-size="19" text-anchor="middle" dominant-baseline="central">0</text>
     <text class="dial-num" id="numFloor1" x="75"  y="59.4"  font-size="19" text-anchor="middle" dominant-baseline="central">1</text>
     <text class="dial-num" id="numFloor2" x="145" y="59.4"  font-size="19" text-anchor="middle" dominant-baseline="central">2</text>
@@ -779,6 +792,7 @@
     <!-- small circular pivot, stays fixed at the exact center -->
     <circle cx="110" cy="120" r="6" fill="var(--off-white)"/>
   </svg>
+  <div id="floorTooltip" aria-hidden="true"></div>
 </div>
 
 <div id="soundToggle" title="Toggle sound">
@@ -800,7 +814,6 @@
     <div class="goingUpText anton" id="helloIncoming"><span class="chRise" style="transition-delay:0ms">H</span><span class="chRise" style="transition-delay:70ms">E</span><span class="chRise" style="transition-delay:20ms">L</span><span class="chRise" style="transition-delay:90ms">L</span><span class="chRise" style="transition-delay:40ms">O</span></div>
   </div>
   <div id="enterHint">[ Click to Enter ]</div>
-  <a href="#" id="skipIntro">Skip to my work →</a>
 </div>
 
 <div id="outer"></div>
@@ -1737,6 +1750,31 @@
     if (dialHitAreas[i]) dialHitAreas[i].classList.toggle('pressed', isPressed);
     if (dialNums[i]) dialNums[i].classList.toggle('pressed', isPressed);
   }
+
+  // One shared tooltip, repositioned/relabeled per dot — "what does 2
+  // mean" answered on hover or keyboard focus, without a click or a
+  // guess. Positions are the same cx/cy each circle already uses in
+  // the SVG's 220x150 viewBox, just expressed as percentages so they
+  // land correctly whatever size the dial is actually rendered at.
+  const FLOOR_LABELS = ['Home', 'About', 'Projects', 'Contact'];
+  const DIAL_POS = [
+    { left: 40  / 220 * 100, top: 120  / 150 * 100 },
+    { left: 75  / 220 * 100, top: 59.4 / 150 * 100 },
+    { left: 145 / 220 * 100, top: 59.4 / 150 * 100 },
+    { left: 180 / 220 * 100, top: 120  / 150 * 100 }
+  ];
+  const floorTooltip = document.getElementById('floorTooltip');
+  function showFloorTooltip(i){
+    if (!floorTooltip) return;
+    floorTooltip.textContent = FLOOR_LABELS[i];
+    floorTooltip.style.left = DIAL_POS[i].left + '%';
+    floorTooltip.style.top = DIAL_POS[i].top + '%';
+    floorTooltip.classList.add('show');
+  }
+  function hideFloorTooltip(){
+    if (floorTooltip) floorTooltip.classList.remove('show');
+  }
+
   dialHitAreas.forEach(function(el, i){
     if (!el) return;
     // pressed-in feedback — purely visual, independent of the actual
@@ -1745,6 +1783,19 @@
     el.addEventListener('pointerup', function(){ setFloorPressed(i, false); });
     el.addEventListener('pointerleave', function(){ setFloorPressed(i, false); });
     el.addEventListener('pointercancel', function(){ setFloorPressed(i, false); });
+
+    el.addEventListener('pointerenter', function(){ showFloorTooltip(i); });
+    el.addEventListener('pointerleave', function(){ hideFloorTooltip(); });
+    el.addEventListener('focus', function(){ showFloorTooltip(i); });
+    el.addEventListener('blur', function(){ hideFloorTooltip(); });
+    // SVG shapes don't get the browser's automatic "Enter/Space acts
+    // like a click" behaviour real <button>s get, even with role="button"
+    el.addEventListener('keydown', function(e){
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        goToFloor(i);
+      }
+    });
 
     el.addEventListener('click', function(e){
       e.stopPropagation();
@@ -1844,21 +1895,6 @@
     }, fillEl ? 620 : 0);
   }
   if (introGate) introGate.addEventListener('click', enterSite);
-
-  // "Skip to my work" — for anyone who doesn't want the ride. Jumps
-  // straight to the MY PROJECT floor (index 2) and skips the gate
-  // entirely, rather than making them sit through GOING UP -> HELLO
-  // -> every floor in between first.
-  const skipIntro = document.getElementById('skipIntro');
-  if (skipIntro) {
-    skipIntro.addEventListener('click', function(e){
-      e.preventDefault();
-      e.stopPropagation(); // don't also trigger the gate's own enter handler
-      if (!entered) { entered = true; ensureAudio(); }
-      if (introGate) introGate.classList.add('hide');
-      goToFloor(2);
-    });
-  }
 
   window.addEventListener('resize', function(){
     measureAndLayout();
