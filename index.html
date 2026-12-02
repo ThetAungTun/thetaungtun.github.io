@@ -391,6 +391,38 @@
     0%,100%{ transform:translateY(0); }
     50%{ transform:translateY(6px); }
   }
+
+  /* ---------- Entry gate: "GOING UP", outline only, fills solid on
+     click, then fades away to reveal the HELLO doors underneath ---------- */
+  #introGate{
+    position:fixed;
+    inset:0;
+    z-index:70;
+    background:var(--outer);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    transition:opacity .5s ease;
+  }
+  #introGate.hide{
+    opacity:0;
+    pointer-events:none;
+  }
+  .goingUpText{
+    font-size:clamp(60px,14vw,180px);
+    line-height:1;
+    white-space:nowrap;
+    color:transparent;
+    -webkit-text-stroke:1.6px var(--ink);
+    text-stroke:1.6px var(--ink);
+    transition:color .55s ease;
+    user-select:none;
+    text-align:center;
+  }
+  .goingUpText.filled{
+    color:var(--ink);
+  }
 </style>
 <style>
   /* =========================================================
@@ -682,6 +714,10 @@
   </svg>
 </div>
 <div id="soundHint">tap to enable sound</div>
+
+<div id="introGate">
+  <div class="goingUpText anton" id="goingUpText">GOING UP</div>
+</div>
 
 <div id="outer"></div>
 
@@ -1056,6 +1092,10 @@
   const projectContent = document.getElementById('projectContent');
   const contactContent = document.getElementById('contactContent');
   const scrollCue = document.getElementById('scrollCue');
+
+  const introGate = document.getElementById('introGate');
+  const goingUpText = document.getElementById('goingUpText');
+  let entered = false;
 
   const soundToggle = document.getElementById('soundToggle');
   const floorIndicator = document.getElementById('floor-indicator');
@@ -1639,6 +1679,7 @@
     // overflow-y:auto) — don't hijack that scroll into the elevator
     if (projectDetailOpen) return;
     e.preventDefault();
+    if (!entered) { enterSite(); return; } // first scroll also counts as entering
     ensureAudio();
     const rate = e.deltaY < 0 ? 0.0008 : 0.0012;
     bump(e.deltaY * rate);
@@ -1653,6 +1694,7 @@
   window.addEventListener('touchmove', function(e){
     if (projectDetailOpen) return;
     e.preventDefault();
+    if (!entered) { enterSite(); return; } // first touch-drag also counts as entering
     if (touchStartY === null) return;
     const y = e.touches[0].clientY;
     const delta = touchStartY - y;
@@ -1664,6 +1706,10 @@
   window.addEventListener('keydown', function(e){
     if (projectDetailOpen) {
       if (e.key === 'Escape') closeProjectDetail();
+      return;
+    }
+    if (!entered) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'PageDown' || e.key === 'PageUp' || e.key === 'Enter' || e.key === ' ') enterSite();
       return;
     }
     if (e.key === 'ArrowDown' || e.key === 'PageDown') { ensureAudio(); bump(0.08); }
@@ -1678,11 +1724,29 @@
   window.addEventListener('click', ensureAudio);
   window.addEventListener('touchend', ensureAudio, { passive:true });
 
+  // The entry gate: "GOING UP" sits outline-only (no fill) until the
+  // first click, which fills the letters in solid, then fades the gate
+  // away into the real first floor — the doors reading "HELLO" that
+  // were sitting ready underneath the whole time. One click, one
+  // continuous gesture, no separate throwaway overlay.
+  function enterSite(){
+    if (entered) return;
+    entered = true;
+    ensureAudio();
+    if (goingUpText) goingUpText.classList.add('filled');
+    setTimeout(function(){
+      if (introGate) introGate.classList.add('hide');
+      bump(0.18);
+    }, 550);
+  }
+  if (introGate) introGate.addEventListener('click', enterSite);
+
   // A plain click anywhere (not on an existing control) on the very
   // first screen gives the same instant, visible response scrolling
   // already gives — the doors crack open a touch — so clicking to
   // "begin" isn't a silent no-op for anyone who hasn't scrolled yet.
   window.addEventListener('click', function(e){
+    if (!entered) return; // the intro gate's own click handles entering
     if (progress > 0.001) return;
     if (e.target.closest('#soundToggle, #floor-indicator, #stageProject, #pdBack')) return;
     bump(0.18);
