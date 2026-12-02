@@ -364,13 +364,15 @@
     max-width:94vw;
     letter-spacing:0.3px;
     color:transparent;
-    -webkit-text-stroke:2.4px var(--ink);
-    text-stroke:2.4px var(--ink);
+    -webkit-text-stroke:1.5px var(--ink);
+    text-stroke:1.5px var(--ink);
     /* same thickened stroke + glow treatment as .explore-title below —
        these two are the same stylistic role (outlined flicker caption
        under a big heading) and should match exactly, not just be
-       close. */
-    filter:drop-shadow(0 0 1.5px rgba(227,232,255,0.55));
+       close. At this larger size the stroke itself carries enough
+       weight to read, so the glow is dialed back a lot — it was
+       compensating for a thin stroke at the old, smaller size. */
+    filter:drop-shadow(0 0 0.5px rgba(227,232,255,0.25));
   }
   .stage .tinker-title .ch{
     display:inline-block;
@@ -385,16 +387,17 @@
     max-width:94vw;
     letter-spacing:0.3px;
     color:transparent;
-    -webkit-text-stroke:2.4px var(--ink);
-    text-stroke:2.4px var(--ink);
+    -webkit-text-stroke:1.5px var(--ink);
+    text-stroke:1.5px var(--ink);
     /* A thin 1px-ish outline on a sentence-length line of mixed-case
        text reads as a faint wire at this size, especially against a
        card color this close in value to the ink. Thickening the
-       stroke and adding a soft, same-color glow just outside it
-       keeps the hollow/outline look (no fill) but gives the letter
-       edges enough weight and separation from the background to be
-       comfortably readable without squinting. */
-    filter:drop-shadow(0 0 1.5px rgba(227,232,255,0.55));
+       stroke a little keeps the hollow/outline look (no fill) but
+       gives the letter edges enough weight to read. At this larger
+       size a strong glow on top made it look blown-out and harder to
+       read, not easier, so it's dialed way back — just enough to
+       soften the edge. */
+    filter:drop-shadow(0 0 0.5px rgba(227,232,255,0.25));
   }
   .stage .explore-title .ch{
     display:inline-block;
