@@ -455,7 +455,14 @@
     color:var(--ink);
     -webkit-text-stroke:0;
     text-stroke:0;
+  }
+  /* each letter rises on its own, with its own small delay, so they
+     don't all land in perfect unison — a couple lag a touch behind
+     the rest instead of the whole word moving as one flat block */
+  #helloIncoming .chRise{
+    display:inline-block;
     transform:translateY(100%);
+    transition:transform .6s cubic-bezier(.65,0,.35,1);
   }
   .goingUpClip.go #goingUpText{
     transform:translateY(-100%);
@@ -476,7 +483,7 @@
     0%,100%{ opacity:0.45; }
     50%{ opacity:1; }
   }
-  .goingUpClip.go #helloIncoming{
+  .goingUpClip.go #helloIncoming .chRise{
     transform:translateY(0%);
   }
 </style>
@@ -774,7 +781,7 @@
 <div id="introGate">
   <div class="goingUpClip" id="goingUpClip">
     <div class="goingUpText anton" id="goingUpText">GOING UP<span class="goingUpFill anton" aria-hidden="true">GOING UP</span></div>
-    <div class="goingUpText anton" id="helloIncoming">HELLO</div>
+    <div class="goingUpText anton" id="helloIncoming"><span class="chRise" style="transition-delay:0ms">H</span><span class="chRise" style="transition-delay:70ms">E</span><span class="chRise" style="transition-delay:20ms">L</span><span class="chRise" style="transition-delay:90ms">L</span><span class="chRise" style="transition-delay:40ms">O</span></div>
   </div>
   <div id="enterHint">[ Click to Enter ]</div>
 </div>
