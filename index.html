@@ -2060,10 +2060,10 @@
       el.appendChild(span);
     }
   }
-  jitterTitle(document.getElementById('tinkerTitle'));
-  // The subtext stays outlined (unchanged), but reads as warped/wavy at
-  // sentence length with each third letter tilted and bumped up/down \u2014
-  // so it skips the tilt/offset and keeps only the per-letter flicker.
+  // Both titles stay outlined and keep their per-letter flicker; neither
+  // tilts/bumps individual letters off the baseline anymore \u2014 that read
+  // as a warped, wavy line rather than a stylistic touch.
+  jitterTitle(document.getElementById('tinkerTitle'), {tilt:false});
   jitterTitle(document.getElementById('exploreTitle'), {tilt:false});
 
   measureAndLayout();
