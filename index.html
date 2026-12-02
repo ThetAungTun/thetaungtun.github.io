@@ -309,27 +309,62 @@
     opacity:0;
     pointer-events:none;
   }
+  .stage .project-eyebrow{
+    /* right under the dial, not 180px of empty air below it —
+       that gap was the dead space */
+    margin-top:14px;
+    font-size:clamp(11px,1.3vw,13px);
+    letter-spacing:4px;
+    text-transform:uppercase;
+    color:var(--dim);
+  }
+  /* a plain hairline frame, not a rounded card with a drop shadow —
+     reads as a mounted exhibit, not an app-store screenshot. The
+     frame hugs the image closely; the image itself does the work. */
+  .stage .project-frame{
+    margin:16px auto 24px;
+    padding:8px;
+    border:1px solid rgba(255,255,255,0.14);
+    border-radius:0;
+    max-width:min(92vw,1280px);
+  }
   .stage .project-shot{
     display:block;
-    max-width:85vw;
-    max-height:50vh;
+    max-width:100%;
+    max-height:72vh;
     width:auto;
     height:auto;
     object-fit:contain;
-    margin:110px auto 32px;
+    border-radius:0;
+    margin:0 auto;
   }
+  .stage .project-plate{
+    max-width:min(80vw,680px);
+    text-align:center;
+  }
+  .stage .project-cat{
+    font-size:clamp(12px,1.3vw,14px);
+    letter-spacing:2.5px;
+    text-transform:uppercase;
+    color:var(--dim);
+  }
+  /* the single biggest piece of type on the homepage — this floor
+     is the one thing here that should visibly outweigh every other
+     floor's headline, not match their scale */
   .stage .project-head{
-    font-size:clamp(24px,5vw,56px);
-    line-height:1.05;
+    margin-top:10px;
+    font-size:clamp(48px,11vw,150px);
+    line-height:0.96;
     color:var(--ink);
     max-width:94vw;
     text-align:center;
   }
   .stage .project-sub{
-    margin-top:8px;
-    font-size:clamp(11px,1.2vw,13px);
+    margin-top:14px;
+    font-size:clamp(13px,1.5vw,16px);
+    line-height:1.5;
     color:var(--dim);
-    letter-spacing:1px;
+    letter-spacing:0.2px;
     max-width:80vw;
     text-align:center;
   }
@@ -864,9 +899,15 @@
 
 <div id="projectContent">
   <div class="stage" id="stageProject">
-    <img class="project-shot" src="project-fusion.png" alt="Fusion app screens">
-    <div class="project-head anton">Fusion</div>
-    <div class="project-sub">Mobile Application</div>
+    <div class="project-eyebrow">My Project — 01</div>
+    <div class="project-frame">
+      <img class="project-shot" src="project-fusion-cover.png" alt="Fusion app screens">
+    </div>
+    <div class="project-plate">
+      <div class="project-cat">Mobile Application</div>
+      <div class="project-head anton">Fusion</div>
+      <div class="project-sub">A fitness app designed to provide a personalized and complete fitness experience, helping users achieve their goals with simple and effective features.</div>
+    </div>
   </div>
 </div>
 
