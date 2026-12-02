@@ -322,8 +322,15 @@
     visibility:hidden;
   }
   .stage .name{
-    font-size:clamp(48px,11vw,145px);
+    /* THET is one short word, so at the same size as the two-line
+       headings on other floors it reads smaller/lonelier than they
+       do — it has far less horizontal mass. Sizing it up a bit and
+       tightening the tracking gives the hero reveal more presence
+       without the rest of the alignment system noticing, since this
+       class isn't reused as anyone else's placeholder/caption. */
+    font-size:clamp(52px,13vw,172px);
     line-height:1.05;
+    letter-spacing:-2px;
     color:var(--ink);
   }
   .stage .role-title{
@@ -332,6 +339,11 @@
        touched. A little more breathing room between the two lines
        without changing size, color or position. */
     line-height:1.05;
+    /* a little negative tracking on the big condensed display type —
+       same reasoning as .name below: tightens the letterforms for a
+       more deliberate, designed feel instead of the font's default
+       spacing. */
+    letter-spacing:-2px;
     color:var(--ink);
     max-width:92vw;
   }
@@ -347,6 +359,7 @@
     font-size:clamp(48px,11vw,145px);
     /* same readability bump as .role-title, same reasoning */
     line-height:1.05;
+    letter-spacing:-2px;
     color:var(--ink);
     max-width:94vw;
   }
@@ -453,8 +466,12 @@
   /* the biggest piece of type on the homepage */
   .stage .project-head{
     margin-top:10px;
-    font-size:clamp(34px,7vw,92px);
+    /* a single short word like the hero's THET - same size + tracking
+       treatment so it doesn't look underweight next to the multi-line
+       headings on the other floors. */
+    font-size:clamp(38px,8vw,108px);
     line-height:0.98;
+    letter-spacing:-2px;
     color:var(--ink);
     max-width:94vw;
     text-align:center;
@@ -484,6 +501,7 @@
        size/weight. More air between the two lines; size, color and
        position unchanged. */
     line-height:1.15;
+    letter-spacing:-1.5px;
     color:var(--ink);
     max-width:min(74vw,660px);
   }
