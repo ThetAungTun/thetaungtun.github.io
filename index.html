@@ -56,9 +56,18 @@
   #floor-indicator .dial-hit{
     cursor:pointer;
     pointer-events:auto;
+    outline:none; /* the browser's own focus rectangle — a mouse click
+      still focuses this element even though :focus-visible usually
+      only matches keyboard focus, so without this a plain square
+      outline box can flash on click. The highlight below is the only
+      focus/hover treatment that should ever show. */
   }
+  /* mouse hover gets the same subtle highlight keyboard focus already
+     had, so the dial reads as clickable before anyone actually clicks —
+     previously only the floating label (floorTooltip) showed on hover,
+     with no feedback on the circle/number itself. */
+  #floor-indicator .dial-hit:hover,
   #floor-indicator .dial-hit:focus-visible{
-    outline:none;
     stroke:var(--off-white);
     stroke-width:1.5px;
     fill:rgba(255,255,255,0.08);
