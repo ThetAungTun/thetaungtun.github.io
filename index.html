@@ -429,9 +429,10 @@
     text-align:center;
   }
   /* a solid-color duplicate of the same word, sitting exactly on top of
-     the outline, clipped so only the bottom portion shows — animating
-     that clip line upward reads as the letters filling like a rising
-     liquid level, the way the reference site's loading number fills in */
+     the outline, clipped so only the bottom portion shows. At rest it
+     sits fully clipped (no fill at all, no motion) — it only rises,
+     once, on click, via the .rise class below; it never animates on
+     its own. */
   .goingUpFill{
     position:absolute;
     left:0; top:0;
@@ -441,15 +442,11 @@
     -webkit-text-stroke:0;
     text-stroke:0;
     clip-path:inset(100% 0 0 0);
-    animation:goingUpFillRise 2.6s ease-in-out infinite;
+    transition:clip-path .6s cubic-bezier(.4,0,.2,1);
     pointer-events:none;
   }
-  @keyframes goingUpFillRise{
-    0%{ clip-path:inset(100% 0 0 0); }
-    60%{ clip-path:inset(0% 0 0 0); }
-    82%{ clip-path:inset(0% 0 0 0); }
-    88%{ clip-path:inset(100% 0 0 0); }
-    100%{ clip-path:inset(100% 0 0 0); }
+  .goingUpFill.rise{
+    clip-path:inset(0% 0 0 0);
   }
   #helloIncoming{
     position:absolute;
@@ -1789,31 +1786,32 @@
   window.addEventListener('click', ensureAudio);
   window.addEventListener('touchend', ensureAudio, { passive:true });
 
-  // The entry gate: "GOING UP" sits outline-only (no fill) until the
-  // first click. The rising-fill animation just keeps looping as it was
-  // — clicking doesn't snap it solid or otherwise announce itself —
-  // and the whole word simply slides straight up and out of view while
-  // "HELLO" pushes up into its place from underneath — a single clean
-  // vertical swap, not a crossfade. Once HELLO is in place, the gate
-  // drops away into the real first floor: the doors, already reading
-  // HELLO underneath, cracking open. One click, one continuous
-  // gesture, no separate throwaway overlay.
+  // The entry gate: "GOING UP" sits outline-only (no fill) and
+  // perfectly still until the first click — nothing animates on its
+  // own. Clicking rises the fill, once, from empty to solid, and only
+  // once that finishes does the whole word slide straight up and out
+  // of view while "HELLO" pushes up into its place from underneath —
+  // a single clean vertical swap, not a crossfade. Once HELLO is in
+  // place, the gate drops away into the real first floor: the doors,
+  // already reading HELLO underneath, cracking open.
   function enterSite(){
     if (entered) return;
     entered = true;
     ensureAudio();
-    if (goingUpClip && goingUpText) {
-      goingUpClip.classList.add('go');
-      setTimeout(function(){
+    const fillEl = goingUpText ? goingUpText.querySelector('.goingUpFill') : null;
+    if (fillEl) fillEl.classList.add('rise');
+    setTimeout(function(){
+      if (goingUpClip && goingUpText) {
+        goingUpClip.classList.add('go');
+        setTimeout(function(){
+          if (introGate) introGate.classList.add('hide');
+          bump(0.18);
+        }, 650);
+      } else {
         if (introGate) introGate.classList.add('hide');
         bump(0.18);
-      }, 650);
-    } else {
-      setTimeout(function(){
-        if (introGate) introGate.classList.add('hide');
-        bump(0.18);
-      }, 550);
-    }
+      }
+    }, fillEl ? 620 : 0);
   }
   if (introGate) introGate.addEventListener('click', enterSite);
 
