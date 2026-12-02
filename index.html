@@ -407,7 +407,7 @@
      margin clears the floor dial (fixed at top:4px, up to ~143px
      tall) — .stage's own 70px padding-top isn't enough on its own. */
   .stage .project-frame{
-    margin:96px auto 20px;
+    margin:96px auto 14px;
     padding:8px;
     border:1px solid rgba(255,255,255,0.14);
     border-radius:0;
@@ -416,13 +416,13 @@
   .stage .project-shot{
     display:block;
     max-width:100%;
-    /* No description below it anymore, so the image reclaims some
-       of the vertical budget that used to go to that text — but not
-       all of it: the previous ceiling (760px) let the image get
-       tall enough on a big screen that the title ran past the
-       bottom of the viewport. Reserve more and cap lower, so the
-       title is guaranteed to stay fully on-screen underneath it. */
-    max-height:clamp(220px, calc(100vh - 360px), 620px);
+    /* Reserve enough space below the image for the title AND the new
+       category/year line, with real breathing room left over at the
+       bottom of the viewport — not just enough to fit, which is what
+       left "Fusion" sitting flush against the bottom edge on shorter
+       laptop screens. Raised the reserve from 360 to 400 and dropped
+       the ceiling slightly to 600 to make room for the added line. */
+    max-height:clamp(220px, calc(100vh - 400px), 600px);
     width:auto;
     height:auto;
     object-fit:contain;
@@ -435,12 +435,23 @@
   }
   /* the biggest piece of type on the homepage */
   .stage .project-head{
-    margin-top:14px;
+    margin-top:10px;
     font-size:clamp(34px,7vw,92px);
     line-height:0.98;
     color:var(--ink);
     max-width:94vw;
     text-align:center;
+  }
+  .stage .project-meta{
+    margin-top:8px;
+    font-size:clamp(12px,1.6vw,15px);
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--dim);
+  }
+  .stage .project-meta .dot{
+    margin:0 8px;
+    opacity:0.6;
   }
   /* ---------- CONTACT ME floor content ---------- */
   #contactContent{
@@ -993,6 +1004,7 @@
     </div>
     <div class="project-plate">
       <div class="project-head anton">Fusion</div>
+      <div class="project-meta">UI/UX Design<span class="dot">&bull;</span>2024</div>
     </div>
   </div>
 </div>
