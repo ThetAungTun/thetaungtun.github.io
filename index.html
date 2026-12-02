@@ -34,31 +34,15 @@
   #floor-indicator{
     --off-white:#f2efe9;
     position:fixed;
-    top:10px;
+    top:4px;
     left:50%;
     transform:translateX(-50%);
     z-index:60;
-    width:clamp(172px,21vw,232px);
+    width:clamp(150px,19vw,210px);
     opacity:0;
     user-select:none;
   }
   #floor-indicator svg{ display:block; width:100%; height:auto; }
-  /* the plate and the dotted rail behind the numbers — the part that
-     turns "four floating digits" into something that reads as one
-     built instrument, the way a real elevator's call panel is a
-     single machined plate rather than loose buttons */
-  #floor-indicator .dial-plate{
-    fill:rgba(255,255,255,0.035);
-    stroke:rgba(255,255,255,0.14);
-    stroke-width:1;
-  }
-  #floor-indicator .dial-rail{
-    fill:none;
-    stroke:rgba(255,255,255,0.22);
-    stroke-width:1.5;
-    stroke-linecap:round;
-    stroke-dasharray:0.5 7.5;
-  }
   #floor-indicator .dial-num{
     font-family:'Anton',sans-serif;
     fill:var(--off-white);
@@ -274,81 +258,18 @@
     opacity:0;
     pointer-events:none;
   }
-  /* An editorial, asymmetric composition — deliberately NOT the same
-     centered single-column stack the intro (floor 0) uses. A small
-     eyebrow and a big left-aligned statement anchor the top; a
-     smaller, stroke-outline stat block sits offset to the lower
-     right, so the floor reads as one laid-out page, not a centered
-     card. */
-  #aboutContent .about-wrap{
-    position:absolute;
-    top:0; bottom:0;
-    left:50%;
-    transform:translateX(-50%);
-    /* width is set in JS, in lockstep with #card — see render():
-       the visible "stage" is the gap the elevator doors actually
-       open to, not the full viewport, so this box has to track that
-       exact gap (same center, same width) rather than guessing a
-       static size, or asymmetric content anchored to its own left
-       edge ends up sliced by the clip-path the instant the gap is
-       narrower than the screen, which on wide viewports it is. */
-    display:flex;
-    flex-direction:column;
-    align-items:flex-start;
-    justify-content:center;
-    padding:70px 28px 0;
-  }
-  #aboutContent .about-eyebrow{
-    font-size:clamp(11px,1.3vw,13px);
-    letter-spacing:4px;
-    text-transform:uppercase;
-    color:var(--dim);
-    margin-bottom:clamp(14px,2.4vw,22px);
-  }
-  #aboutContent .about-statement{
-    font-size:clamp(34px,7.4vw,92px);
-    line-height:1.04;
+  .stage .exp-years{
+    font-size:clamp(48px,11vw,145px);
+    line-height:0.95;
     color:var(--ink);
-    max-width:min(13ch,94%);
-    text-align:left;
-  }
-  #aboutContent .about-meta{
-    margin-top:clamp(32px,6vw,56px);
-    align-self:flex-end;
-    display:flex;
-    align-items:flex-start;
-    gap:16px;
-    max-width:min(380px,94%);
-    text-align:left;
-  }
-  #aboutContent .about-meta-num{
-    flex:none;
-    font-size:clamp(38px,7vw,58px);
-    line-height:0.85;
-    color:transparent;
-    -webkit-text-stroke:1.5px var(--ink);
-    text-stroke:1.5px var(--ink);
-  }
-  #aboutContent .about-meta-text{
-    margin-top:4px;
-    font-size:clamp(13px,1.7vw,16px);
-    line-height:1.5;
     max-width:94vw;
-    color:transparent;
-    -webkit-text-stroke:1px var(--ink);
-    text-stroke:1px var(--ink);
   }
-  #aboutContent .about-meta-text .ch{
-    display:inline-block;
-  }
-  #aboutContent .about-meta-text .ch.flicker{
-    animation:flicker 2.6s linear infinite;
-  }
-  @media (max-width:560px){
-    /* the lower-right offset is the first thing to give up the ghost
-       on a narrow screen — align-items:flex-start there avoids the
-       stat block crowding up against the right edge of a phone */
-    #aboutContent .about-meta{ align-self:flex-start; max-width:92vw; }
+  .stage .exp-sub{
+    margin-top:16px;
+    font-size:clamp(14px,2vw,19px);
+    color:var(--dim);
+    letter-spacing:1px;
+    max-width:80vw;
   }
   .stage .tinker-title{
     margin-top:18px;
@@ -363,6 +284,21 @@
     display:inline-block;
   }
   .stage .tinker-title .ch.flicker{
+    animation:flicker 2.6s linear infinite;
+  }
+  .stage .explore-title{
+    margin-top:16px;
+    font-size:clamp(18px,4.2vw,46px);
+    line-height:1.1;
+    max-width:94vw;
+    color:transparent;
+    -webkit-text-stroke:1.4px var(--ink);
+    text-stroke:1.4px var(--ink);
+  }
+  .stage .explore-title .ch{
+    display:inline-block;
+  }
+  .stage .explore-title .ch.flicker{
     animation:flicker 2.6s linear infinite;
   }
   /* ---------- MY PROJECT floor content ---------- */
@@ -832,17 +768,10 @@
 
 <div id="floor-indicator">
   <svg viewBox="0 0 220 150" xmlns="http://www.w3.org/2000/svg">
-    <!-- a single machined plate behind everything, plus a dotted rail
-         tracing the exact semicircle the needle and the four stops
-         already share (radius 70 around the 110,120 pivot) — this is
-         what makes it read as one built control rather than four
-         digits floating loose over the page -->
-    <rect class="dial-plate" x="8" y="27" width="204" height="119" rx="18"></rect>
-    <path class="dial-rail" d="M40,120 A70,70 0 0 1 110,50 A70,70 0 0 1 180,120"></path>
-    <!-- four floor marks across the semicircle, one per actual floor
-         (HELLO, ABOUT ME, MY PROJECT, CONTACT ME). The last stop is
-         labeled G (ground), elevator-style, rather than a number. The
-         needle only ever travels between these four. -->
+    <!-- no dial background at all — four floor marks across the semicircle,
+         one per actual floor (HELLO, ABOUT ME, MY PROJECT, CONTACT ME).
+         The last stop is labeled G (ground), elevator-style, rather than
+         a number. The needle only ever travels between these four. -->
     <!-- a bigger invisible circle sits behind each number purely as a
          generous tap/click target, since the number glyph itself is too
          small to comfortably hit -->
@@ -850,10 +779,10 @@
     <circle class="dial-hit" id="hitFloor1" cx="75"  cy="59.4" r="26" fill="transparent" tabindex="0" role="button" aria-label="About"></circle>
     <circle class="dial-hit" id="hitFloor2" cx="145" cy="59.4" r="26" fill="transparent" tabindex="0" role="button" aria-label="Projects"></circle>
     <circle class="dial-hit" id="hitFloor3" cx="180" cy="120"  r="26" fill="transparent" tabindex="0" role="button" aria-label="Contact"></circle>
-    <text class="dial-num" id="numFloor0" x="40"  y="120"   font-size="21" text-anchor="middle" dominant-baseline="central">0</text>
-    <text class="dial-num" id="numFloor1" x="75"  y="59.4"  font-size="21" text-anchor="middle" dominant-baseline="central">1</text>
-    <text class="dial-num" id="numFloor2" x="145" y="59.4"  font-size="21" text-anchor="middle" dominant-baseline="central">2</text>
-    <text class="dial-num" id="numFloor3" x="180" y="120"   font-size="21" text-anchor="middle" dominant-baseline="central">G</text>
+    <text class="dial-num" id="numFloor0" x="40"  y="120"   font-size="19" text-anchor="middle" dominant-baseline="central">0</text>
+    <text class="dial-num" id="numFloor1" x="75"  y="59.4"  font-size="19" text-anchor="middle" dominant-baseline="central">1</text>
+    <text class="dial-num" id="numFloor2" x="145" y="59.4"  font-size="19" text-anchor="middle" dominant-baseline="central">2</text>
+    <text class="dial-num" id="numFloor3" x="180" y="120"   font-size="19" text-anchor="middle" dominant-baseline="central">G</text>
     <!-- long, slim needle with a diamond arrowhead; default drawn pointing
          right, rotated by JS/CSS to its resting angle -->
     <g id="needleGroup">
@@ -913,13 +842,9 @@
 </div>
 
 <div id="aboutContent">
-  <div class="about-wrap">
-    <div class="about-eyebrow">About</div>
-    <div class="about-statement anton">Still exploring<br>what's possible.</div>
-    <div class="about-meta">
-      <div class="about-meta-num anton">03</div>
-      <div class="about-meta-text anton" id="aboutMetaText">Years designing digital products. Full-time thinker, part-time overthinker.</div>
-    </div>
+  <div class="stage" id="stageExperience">
+    <div class="exp-years anton">OVER 3 YEARS<br>EXPERIENCE</div>
+    <div class="explore-title anton" id="exploreTitle">Still exploring what's possible.</div>
   </div>
 </div>
 
@@ -1261,7 +1186,6 @@
   const stageName = document.getElementById('stageName');
   const stageRole = document.getElementById('stageRole');
   const aboutContent = document.getElementById('aboutContent');
-  const aboutWrap = aboutContent ? aboutContent.querySelector('.about-wrap') : null;
   const projectContent = document.getElementById('projectContent');
   const contactContent = document.getElementById('contactContent');
   const scrollCue = document.getElementById('scrollCue');
@@ -1617,16 +1541,6 @@
     // the frame is literally the gap the doors open up — same motion,
     // not a separate animation. Stays put through phase 2.
     card.style.width = (eased * travel * 2) + 'px';
-    // the About floor's asymmetric layout is anchored to the LEFT edge
-    // of its own box, unlike the other floors' centered text — so its
-    // box has to actually track the same opening gap `card` does,
-    // otherwise its content sits flush with the full viewport's edge
-    // and gets sliced by the clip-path below the moment the gap is
-    // any narrower than the screen (which it very often is: travel is
-    // capped well short of half the screen on wide viewports).
-    if (aboutWrap) {
-      aboutWrap.style.width = (eased * travel * 2) + 'px';
-    }
 
     // Clip every floor's content to that exact same gap. Content text can
     // be wider than the frame (e.g. "OVER 3 YEARS EXPERIENCE"), and it's
@@ -2012,7 +1926,7 @@
     }
   }
   jitterTitle(document.getElementById('tinkerTitle'));
-  jitterTitle(document.getElementById('aboutMetaText'));
+  jitterTitle(document.getElementById('exploreTitle'));
 
   measureAndLayout();
   if (document.fonts && document.fonts.ready) {
