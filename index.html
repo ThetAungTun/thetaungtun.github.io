@@ -484,6 +484,21 @@
     0%,100%{ opacity:0.45; }
     50%{ opacity:1; }
   }
+  /* a quiet way out for anyone who doesn't want the ride — jumps
+     straight to the case study instead of sitting through the open */
+  #skipIntro{
+    position:absolute;
+    left:24px;
+    bottom:28px;
+    font-size:11px;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    color:var(--dim);
+    text-decoration:none;
+    opacity:0.55;
+    transition:opacity .2s ease;
+  }
+  #skipIntro:hover{ opacity:1; }
   .goingUpClip.go #helloIncoming .chRise{
     transform:translateY(0%);
   }
@@ -785,6 +800,7 @@
     <div class="goingUpText anton" id="helloIncoming"><span class="chRise" style="transition-delay:0ms">H</span><span class="chRise" style="transition-delay:70ms">E</span><span class="chRise" style="transition-delay:20ms">L</span><span class="chRise" style="transition-delay:90ms">L</span><span class="chRise" style="transition-delay:40ms">O</span></div>
   </div>
   <div id="enterHint">[ Click to Enter ]</div>
+  <a href="#" id="skipIntro">Skip to my work →</a>
 </div>
 
 <div id="outer"></div>
@@ -1828,6 +1844,21 @@
     }, fillEl ? 620 : 0);
   }
   if (introGate) introGate.addEventListener('click', enterSite);
+
+  // "Skip to my work" — for anyone who doesn't want the ride. Jumps
+  // straight to the MY PROJECT floor (index 2) and skips the gate
+  // entirely, rather than making them sit through GOING UP -> HELLO
+  // -> every floor in between first.
+  const skipIntro = document.getElementById('skipIntro');
+  if (skipIntro) {
+    skipIntro.addEventListener('click', function(e){
+      e.preventDefault();
+      e.stopPropagation(); // don't also trigger the gate's own enter handler
+      if (!entered) { entered = true; ensureAudio(); }
+      if (introGate) introGate.classList.add('hide');
+      goToFloor(2);
+    });
+  }
 
   window.addEventListener('resize', function(){
     measureAndLayout();
