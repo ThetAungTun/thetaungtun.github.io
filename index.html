@@ -1638,7 +1638,23 @@
   }
 
   function render(){
-    progress += (target - progress) * 0.1;
+    // A fast flick of a scroll wheel/trackpad fires a burst of wheel
+    // events — often a dozen or more — before this ever gets a chance to
+    // render a single frame, and each one pushes `target` further ahead
+    // (see bump()). With a plain proportional ease (progress chasing 10%
+    // of however far away target already is), that whole burst lands
+    // before the first frame paints, so the door-open reveal — which
+    // only spans one unit of progress — gets covered in a single giant
+    // step instead of the several frames it needs to actually read as a
+    // fade. Capping how far progress is allowed to move in any one frame
+    // guarantees the reveal always plays out over a real, visible
+    // stretch of time no matter how hard someone scrolls; a slow,
+    // deliberate scroll never hits this cap anyway; since progress can't
+    // overshoot while capped, it also can't instantly leapfrog an entire
+    // floor's open/close cycle the way the two flicked tests above did.
+    const diff = target - progress;
+    const maxStep = 0.05;
+    progress += clamp(diff * 0.1, -maxStep, maxStep);
     if (Math.abs(target - progress) < 0.001) progress = target;
 
     // Two back-to-back door cycles share the exact same mechanism:
