@@ -1551,7 +1551,6 @@
   //                   door halves like HELLO was, just one plain word.
   let progress = 0;
   let target = 0;
-  let justJumpedUntil = 0; // performance.now() timestamp; see doorOpacity below
   let pendingOpenTimer = null;
   let closingTimer = null;
   let closingEl = null; // whichever floor's content is mid-fade-out from a dial jump
@@ -1723,23 +1722,20 @@
     // fade toward a near-invisible watermark as the doors open — never
     // fully gone, but faint enough that it doesn't visually compete with
     // the floor's own content (the project image especially) once open.
-    // Right after a floor-number tap though, briefly hold it clearly
-    // readable so you actually get to see the destination's name land,
-    // instead of it nearly vanishing before you can read it. That hold
-    // used to just let go in a single frame the instant the window
-    // expired — by then the content underneath had long since finished
-    // fading in (it isn't held back at all), so releasing the door's
-    // watermark in one step made the already-fully-revealed content
-    // behind it seem to pop into view out of nowhere. Ease the release
-    // itself over RELEASE_MS instead of cutting it off outright.
-    let doorOpacity = 1 - eased * 0.97;
-    const holdLeft = justJumpedUntil - performance.now();
-    if (holdLeft > 0) {
-      const RELEASE_MS = 450;
-      const t = clamp(holdLeft / RELEASE_MS, 0, 1);
-      const holdEase = t * t * (3 - 2 * t);
-      doorOpacity = doorOpacity + (0.85 - doorOpacity) * holdEase;
-    }
+    // This used to get artificially held near-opaque for a second after
+    // a floor-number tap, so you'd get a longer look at the destination's
+    // name — but that hold ran on its own separate clock, disconnected
+    // from `eased`, so the floor's content (which fades in on `eased`
+    // directly, below) would finish revealing well before the watermark
+    // let go, and the two never looked like one motion. Letting the
+    // watermark track `eased` with no separate hold means it fades at
+    // exactly the same rate the content fades in — both driven by the
+    // same door-opening progress, so the reveal reads as a single
+    // continuous motion instead of two out-of-step ones. The destination
+    // name is already given a clear, static read during the shut-door
+    // hold just before this (see pendingOpenTimer above), so nothing is
+    // lost by not also holding it here.
+    const doorOpacity = 1 - eased * 0.97;
     doorLeft.style.opacity = doorOpacity;
     doorRight.style.opacity = doorOpacity;
 
@@ -1978,13 +1974,11 @@
         pendingOpenTimer = setTimeout(function(){
           pendingOpenTimer = null;
           target = destOpen;
-          justJumpedUntil = performance.now() + 1000;
           if (!raf) raf = requestAnimationFrame(render);
         }, 450);
       }, 420);
     } else {
       target = destOpen;
-      justJumpedUntil = performance.now() + 1000;
       if (!raf) raf = requestAnimationFrame(render);
     }
   }
