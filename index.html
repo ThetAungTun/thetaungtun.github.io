@@ -479,11 +479,22 @@
     max-width:min(74vw,660px);
   }
   .stage .contact-sub{
-    margin-top:18px;
+    margin-top:16px;
     font-size:clamp(14px,2vw,19px);
     color:var(--dim);
     letter-spacing:1px;
     max-width:80vw;
+  }
+  /* contact-sub is a much shorter caption than the tinker-title/
+     explore-title captions the other floors use below their own
+     heading — without something to make up that difference, this
+     floor's shorter "stuff below the heading" would pull Have a
+     project in mind? away from THET/role-title/exp-years' shared
+     vertical spot (a .stage centers its whole lead+heading+caption
+     block, so a shorter tail shifts the heading down). This invisible
+     spacer makes up the gap so the heading lands in the same place. */
+  .stage .caption-gap-fix{
+    height:28px;
   }
   .contact-footer{
     position:absolute;
@@ -1023,8 +1034,10 @@
 
 <div id="contactContent">
   <div class="stage" id="stageContact">
+    <div class="lead placeholder-line" aria-hidden="true">&nbsp;</div>
     <div class="contact-head anton">Have a project in mind?</div>
     <div class="contact-sub">I'd love to hear from you.</div>
+    <div class="caption-gap-fix" aria-hidden="true">&nbsp;</div>
   </div>
   <div class="contact-footer">
     <div class="footer-links">
