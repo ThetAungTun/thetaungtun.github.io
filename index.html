@@ -1706,7 +1706,7 @@
     // overflow-y:auto) — don't hijack that scroll into the elevator
     if (projectDetailOpen) return;
     e.preventDefault();
-    if (!entered) { enterSite(); return; } // first scroll also counts as entering
+    if (!entered) return; // entering is click or Enter only, not scroll
     ensureAudio();
     const rate = e.deltaY < 0 ? 0.0008 : 0.0012;
     bump(e.deltaY * rate);
@@ -1721,7 +1721,7 @@
   window.addEventListener('touchmove', function(e){
     if (projectDetailOpen) return;
     e.preventDefault();
-    if (!entered) { enterSite(); return; } // first touch-drag also counts as entering
+    if (!entered) return; // entering is tap or Enter only, not a scroll drag
     if (touchStartY === null) return;
     const y = e.touches[0].clientY;
     const delta = touchStartY - y;
@@ -1736,7 +1736,7 @@
       return;
     }
     if (!entered) {
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'PageDown' || e.key === 'PageUp' || e.key === 'Enter' || e.key === ' ') enterSite();
+      if (e.key === 'Enter') enterSite();
       return;
     }
     if (e.key === 'ArrowDown' || e.key === 'PageDown') { ensureAudio(); bump(0.08); }
