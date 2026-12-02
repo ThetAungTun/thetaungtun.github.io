@@ -352,14 +352,9 @@
     font-size:clamp(18px,4.2vw,46px);
     line-height:1.1;
     max-width:94vw;
-    /* Same --ink color as before, same size/position — just filled in
-       solid instead of outline-only. At this small a size, an
-       outline-only render of a full sentence reads as a thin tangle of
-       lines rather than words; a solid fill is legible while leaving
-       everything else (color, layout, the per-letter flicker) alone. */
-    color:var(--ink);
-    -webkit-text-stroke:0;
-    text-stroke:0;
+    color:transparent;
+    -webkit-text-stroke:1.4px var(--ink);
+    text-stroke:1.4px var(--ink);
   }
   .stage .explore-title .ch{
     display:inline-block;
@@ -2042,8 +2037,9 @@
 
   // wrap each letter so a few can sit slightly tilted/offset and a few
   // flicker, like something hand-tinkered rather than machine-set.
-  function jitterTitle(el){
+  function jitterTitle(el, opts){
     if (!el) return;
+    const tilt = !opts || opts.tilt !== false; // default on; pass {tilt:false} to keep it flat
     const text = el.textContent;
     el.innerHTML = '';
     for (let i = 0; i < text.length; i++) {
@@ -2052,7 +2048,7 @@
       span.className = 'ch';
       span.textContent = ch === ' ' ? '\u00A0' : ch;
       // every third-ish letter gets a small playful tilt/offset
-      if (ch !== ' ' && ch !== '-' && i % 3 === 1) {
+      if (tilt && ch !== ' ' && ch !== '-' && i % 3 === 1) {
         const rot = (((i * 37) % 11) - 5) * 1.6; // -8deg .. 8deg, deterministic
         const ty = (((i * 53) % 7) - 3) * 1.5;   // -4.5px .. 4.5px
         span.style.transform = `rotate(${rot.toFixed(1)}deg) translateY(${ty.toFixed(1)}px)`;
@@ -2065,7 +2061,10 @@
     }
   }
   jitterTitle(document.getElementById('tinkerTitle'));
-  jitterTitle(document.getElementById('exploreTitle'));
+  // The subtext stays outlined (unchanged), but reads as warped/wavy at
+  // sentence length with each third letter tilted and bumped up/down \u2014
+  // so it skips the tilt/offset and keeps only the per-letter flicker.
+  jitterTitle(document.getElementById('exploreTitle'), {tilt:false});
 
   measureAndLayout();
   if (document.fonts && document.fonts.ready) {
