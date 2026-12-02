@@ -12,6 +12,7 @@
   :root{
     --outer:#071a42;      /* dark navy canvas */
     --card:#0b2a6b;       /* lighter navy "frame" */
+    --card-edge:#082050;  /* slightly darker than --card, for the doorway's beveled side edges */
     --ink:#E3E8FF;
     --dim:rgba(255,255,255,0.55);
     --ghost:rgba(255,255,255,0.075);
@@ -171,6 +172,32 @@
     background:var(--card);
     z-index:2;
     box-shadow:0 0 80px rgba(0,0,0,0.25);
+  }
+  /* Narrow beveled side edges on the doorway opening, like a real
+     elevator cab's door frame — a slightly darker strip of the same
+     blue, with a subtle inward taper at the very top and bottom of
+     each strip rather than a hard rectangle. Both are pseudo-elements
+     of #card itself, so their position and width ride along with it
+     automatically through the whole open/close animation — no extra
+     JS, nothing to keep in sync by hand. No ceiling, no floor, no
+     outlines: just the two side edges, kept flat and minimal. */
+  #card::before,
+  #card::after{
+    content:"";
+    position:absolute;
+    top:0;
+    bottom:0;
+    width:clamp(10px, 1.1vw, 16px);
+    background:var(--card-edge);
+    pointer-events:none;
+  }
+  #card::before{
+    left:calc(clamp(10px, 1.1vw, 16px) * -1);
+    clip-path:polygon(30% 0%, 100% 0%, 100% 100%, 30% 100%, 0% 85%, 0% 15%);
+  }
+  #card::after{
+    right:calc(clamp(10px, 1.1vw, 16px) * -1);
+    clip-path:polygon(70% 0%, 0% 0%, 0% 100%, 70% 100%, 100% 85%, 100% 15%);
   }
 
   /* HELLO, sliced clean down the middle into two clipped halves that
