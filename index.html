@@ -402,15 +402,11 @@
   #stageProject{
     justify-content:flex-start;
   }
-  /* a plain hairline frame, not a rounded card with a drop shadow —
-     reads as a mounted exhibit, not an app-store screenshot. The top
-     margin clears the floor dial (fixed at top:18px, up to ~92px
-     tall) — .stage's own 70px padding-top isn't enough on its own. */
+  /* The top margin clears the floor dial (fixed at top:18px, up to
+     ~92px tall) — .stage's own 70px padding-top isn't enough on its
+     own. No border/padding here — the image sits borderless. */
   .stage .project-frame{
     margin:96px auto 14px;
-    padding:8px;
-    border:1px solid rgba(255,255,255,0.14);
-    border-radius:0;
     max-width:min(92vw,1280px);
   }
   .stage .project-shot{
