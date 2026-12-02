@@ -352,9 +352,14 @@
     font-size:clamp(18px,4.2vw,46px);
     line-height:1.1;
     max-width:94vw;
-    color:transparent;
-    -webkit-text-stroke:1.4px var(--ink);
-    text-stroke:1.4px var(--ink);
+    /* Same --ink color as before, same size/position — just filled in
+       solid instead of outline-only. At this small a size, an
+       outline-only render of a full sentence reads as a thin tangle of
+       lines rather than words; a solid fill is legible while leaving
+       everything else (color, layout, the per-letter flicker) alone. */
+    color:var(--ink);
+    -webkit-text-stroke:0;
+    text-stroke:0;
   }
   .stage .explore-title .ch{
     display:inline-block;
