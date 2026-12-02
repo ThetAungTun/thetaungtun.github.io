@@ -309,6 +309,18 @@
     color:var(--dim);
     margin-bottom:14px;
   }
+  /* Each .stage centers as a single flex block, so a floor with a
+     caption line under its heading (role-title/exp-years) and one
+     without (name) end up with their headings sitting at different
+     heights — the extra line below shifts everything up to keep the
+     taller block centered. These invisible placeholders reserve the
+     same lead/caption space on every stage (using the real classes,
+     so the sizing matches exactly) so every floor's main heading
+     lands at the same vertical spot regardless of what's above or
+     below it. */
+  .stage .placeholder-line{
+    visibility:hidden;
+  }
   .stage .name{
     font-size:clamp(48px,11vw,145px);
     line-height:1.05;
@@ -980,8 +992,10 @@
   <div class="stage" id="stageName">
     <div class="lead">Hi, i am</div>
     <div class="name anton">THET</div>
+    <div class="tinker-title placeholder-line" aria-hidden="true">&nbsp;</div>
   </div>
   <div class="stage" id="stageRole">
+    <div class="lead placeholder-line" aria-hidden="true">&nbsp;</div>
     <div class="role-title anton">UX / UI<br>DESIGNER</div>
     <div class="tinker-title anton" id="tinkerTitle">FULL-TIME THINKER</div>
   </div>
@@ -989,6 +1003,7 @@
 
 <div id="aboutContent">
   <div class="stage" id="stageExperience">
+    <div class="lead placeholder-line" aria-hidden="true">&nbsp;</div>
     <div class="exp-years anton">OVER 3 YEARS<br>EXPERIENCE</div>
     <div class="explore-title anton" id="exploreTitle">Still exploring what's possible.</div>
   </div>
