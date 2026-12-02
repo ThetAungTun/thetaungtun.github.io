@@ -1813,13 +1813,17 @@
         goingUpClip.classList.add('go');
         setTimeout(function(){
           if (introGate) introGate.classList.add('hide');
-          // doors stay fully closed on HELLO here — no automatic
-          // crack-open. They only open once the person actually
-          // scrolls (or uses the arrow keys), same as every floor
-          // change after this one.
+          // One continuous gesture, not two: HELLO gets a short beat to
+          // settle, then the doors open on their own — no scroll
+          // required to get the first payoff. bump(1) just sets the
+          // same target the render loop already eases toward on every
+          // scroll, so this opens at that same unhurried, eased pace
+          // rather than snapping straight to open.
+          setTimeout(function(){ bump(1); }, 280);
         }, 650);
       } else {
         if (introGate) introGate.classList.add('hide');
+        bump(1);
       }
     }, fillEl ? 620 : 0);
   }
