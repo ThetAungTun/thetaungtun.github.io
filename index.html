@@ -540,9 +540,21 @@
     color:transparent;
     -webkit-text-stroke:1.6px var(--ink);
     text-stroke:1.6px var(--ink);
-    transition:color .3s ease, transform .6s cubic-bezier(.65,0,.35,1);
+    transition:color .3s ease, transform .6s cubic-bezier(.65,0,.35,1),
+      opacity .25s ease;
     user-select:none;
     text-align:center;
+    /* Anton is a web font, loaded async (see the preload link in <head>).
+       Until it's actually ready, the browser would otherwise paint this
+       first, most-visible line of text in the fallback sans-serif for a
+       beat and then visibly swap — a flash of the wrong font on the very
+       first thing anyone sees. Stay invisible until script.js confirms
+       Anton has loaded (JS below adds .fonts-ready to #introGate), so
+       this is only ever seen already set in the right font. */
+    opacity:0;
+  }
+  #introGate.fonts-ready .goingUpText{
+    opacity:1;
   }
   /* a solid-color duplicate of the same word, sitting exactly on top of
      the outline, clipped so only the bottom portion shows. At rest it
@@ -1299,6 +1311,24 @@
   const goingUpText = document.getElementById('goingUpText');
   const helloIncoming = document.getElementById('helloIncoming');
   let entered = false;
+
+  // Reveal "GOING UP" only once the Anton web font has actually loaded,
+  // so the very first text anyone sees never flashes in the browser's
+  // fallback font while Anton is still in flight. A short timeout is a
+  // safety net in case the Font Loading API is unavailable or the font
+  // request stalls — the gate still appears either way.
+  (function revealGoingUpInOurFont(){
+    if (!introGate) return;
+    const reveal = () => introGate.classList.add('fonts-ready');
+    if (document.fonts && document.fonts.load) {
+      Promise.race([
+        document.fonts.load('900 100px Anton').then(() => document.fonts.ready).catch(() => {}),
+        new Promise(res => setTimeout(res, 1200))
+      ]).then(reveal);
+    } else {
+      reveal();
+    }
+  })();
 
   const soundToggle = document.getElementById('soundToggle');
   const floorIndicator = document.getElementById('floor-indicator');
