@@ -547,6 +547,20 @@
   .goingUpClip.go #helloIncoming .chRise{
     transform:translateY(0%);
   }
+  /* A reduced-motion preference turns off the purely decorative
+     loops — the letter flicker, the bobbing scroll arrow, the enter
+     hint's pulse — none of which carry any storytelling weight, so
+     they're the safe, surgical thing to stop. The scroll-driven
+     floor transitions themselves are left completely untouched:
+     that motion *is* the experience here, not an extra on top of it. */
+  @media (prefers-reduced-motion: reduce){
+    .stage .tinker-title .ch.flicker,
+    .stage .explore-title .ch.flicker,
+    .scroll-cue span,
+    #enterHint{
+      animation:none !important;
+    }
+  }
 </style>
 <style>
   /* =========================================================
