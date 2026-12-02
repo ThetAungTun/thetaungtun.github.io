@@ -111,7 +111,7 @@
      arrow itself ever turns. */
   #needleGroup{
     transform-box:view-box;
-    transform-origin:110px 120px;
+    transform-origin:110px 72px;
     transform:rotate(-180deg); /* floor 0 at rest, before JS takes over */
   }
 
@@ -916,39 +916,31 @@
 <body>
 
 <div id="floor-indicator">
-  <svg viewBox="0 0 220 150" xmlns="http://www.w3.org/2000/svg">
-    <!-- four floor marks across the semicircle, one per actual floor
-         (HELLO, ABOUT ME, MY PROJECT, CONTACT ME) — all four sit on the
-         same radius-70 arc around the pivot, at even 60° steps, so
-         they're already equally spaced along the curve even though
-         their horizontal x-gaps aren't (the inner pair's gap looks wider
-         on a flat projection than the outer pairs', which is exactly why
-         a bare row of numbers read as uneven). Tracing the arc itself
-         is what makes that consistent spacing legible at a glance,
-         instead of relying on the eye to guess it from four dots. Kept
-         faint — a rail the needle rides, not a dial face. -->
-    <path d="M 40,120 A 70,70 0 0,1 110,50 A 70,70 0 0,1 180,120"
-          fill="none" stroke="var(--off-white)" stroke-opacity="0.22"
-          stroke-width="1.5" stroke-linecap="round"></path>
+  <svg viewBox="0 0 220 96" xmlns="http://www.w3.org/2000/svg">
+    <!-- no dial background at all — four floor marks across the semicircle,
+         one per actual floor (HELLO, ABOUT ME, MY PROJECT, CONTACT ME).
+         The needle only ever travels between these four. Same layout as
+         before, just scaled down (viewBox height 150 -> 96) so the whole
+         control takes up noticeably less room at the top of the screen. -->
     <!-- a bigger invisible circle sits behind each number purely as a
          generous tap/click target, since the number glyph itself is too
          small to comfortably hit -->
-    <circle class="dial-hit" id="hitFloor0" cx="40"  cy="120"  r="26" fill="transparent" tabindex="0" role="button" aria-label="Home"></circle>
-    <circle class="dial-hit" id="hitFloor1" cx="75"  cy="59.4" r="26" fill="transparent" tabindex="0" role="button" aria-label="About"></circle>
-    <circle class="dial-hit" id="hitFloor2" cx="145" cy="59.4" r="26" fill="transparent" tabindex="0" role="button" aria-label="Projects"></circle>
-    <circle class="dial-hit" id="hitFloor3" cx="180" cy="120"  r="26" fill="transparent" tabindex="0" role="button" aria-label="Contact"></circle>
-    <text class="dial-num" id="numFloor0" x="40"  y="120"   font-size="19" text-anchor="middle" dominant-baseline="central">0</text>
-    <text class="dial-num" id="numFloor1" x="75"  y="59.4"  font-size="19" text-anchor="middle" dominant-baseline="central">1</text>
-    <text class="dial-num" id="numFloor2" x="145" y="59.4"  font-size="19" text-anchor="middle" dominant-baseline="central">2</text>
-    <text class="dial-num" id="numFloor3" x="180" y="120"   font-size="19" text-anchor="middle" dominant-baseline="central">3</text>
+    <circle class="dial-hit" id="hitFloor0" cx="55"    cy="72"   r="20" fill="transparent" tabindex="0" role="button" aria-label="Home"></circle>
+    <circle class="dial-hit" id="hitFloor1" cx="82.5"  cy="24.4" r="20" fill="transparent" tabindex="0" role="button" aria-label="About"></circle>
+    <circle class="dial-hit" id="hitFloor2" cx="137.5" cy="24.4" r="20" fill="transparent" tabindex="0" role="button" aria-label="Projects"></circle>
+    <circle class="dial-hit" id="hitFloor3" cx="165"   cy="72"   r="20" fill="transparent" tabindex="0" role="button" aria-label="Contact"></circle>
+    <text class="dial-num" id="numFloor0" x="55"    y="72"   font-size="15" text-anchor="middle" dominant-baseline="central">0</text>
+    <text class="dial-num" id="numFloor1" x="82.5"  y="24.4" font-size="15" text-anchor="middle" dominant-baseline="central">1</text>
+    <text class="dial-num" id="numFloor2" x="137.5" y="24.4" font-size="15" text-anchor="middle" dominant-baseline="central">2</text>
+    <text class="dial-num" id="numFloor3" x="165"   y="72"   font-size="15" text-anchor="middle" dominant-baseline="central">3</text>
     <!-- long, slim needle with a diamond arrowhead; default drawn pointing
          right, rotated by JS/CSS to its resting angle -->
     <g id="needleGroup">
-      <line x1="110" y1="120" x2="150" y2="120" stroke="var(--off-white)" stroke-width="3.5" stroke-linecap="round"/>
-      <polygon points="150,120 159,114 168,120 159,126" fill="var(--off-white)"/>
+      <line x1="110" y1="72" x2="141.4" y2="72" stroke="var(--off-white)" stroke-width="2.8" stroke-linecap="round"/>
+      <polygon points="141.4,72 148.5,67.3 155.6,72 148.5,76.7" fill="var(--off-white)"/>
     </g>
     <!-- small circular pivot, stays fixed at the exact center -->
-    <circle cx="110" cy="120" r="6" fill="var(--off-white)"/>
+    <circle cx="110" cy="72" r="5" fill="var(--off-white)"/>
   </svg>
   <div id="floorTooltip" aria-hidden="true"></div>
 </div>
@@ -1943,10 +1935,10 @@
   // land correctly whatever size the dial is actually rendered at.
   const FLOOR_LABELS = ['Home', 'About', 'Projects', 'Contact'];
   const DIAL_POS = [
-    { left: 40  / 220 * 100, top: 120  / 150 * 100 },
-    { left: 75  / 220 * 100, top: 59.4 / 150 * 100 },
-    { left: 145 / 220 * 100, top: 59.4 / 150 * 100 },
-    { left: 180 / 220 * 100, top: 120  / 150 * 100 }
+    { left: 55    / 220 * 100, top: 72   / 96 * 100 },
+    { left: 82.5  / 220 * 100, top: 24.4 / 96 * 100 },
+    { left: 137.5 / 220 * 100, top: 24.4 / 96 * 100 },
+    { left: 165   / 220 * 100, top: 72   / 96 * 100 }
   ];
   const floorTooltip = document.getElementById('floorTooltip');
   function showFloorTooltip(i){
