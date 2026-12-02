@@ -801,7 +801,7 @@
   </div>
 </div>
 
-<div class="scroll-cue" id="scrollCue">Scroll or click <span>↓</span></div>
+<div class="scroll-cue" id="scrollCue">Scroll <span>↓</span></div>
 
 <div id="projectDetail">
   <div class="pd-band pd-indigo">
@@ -1777,17 +1777,6 @@
     }
   }
   if (introGate) introGate.addEventListener('click', enterSite);
-
-  // A plain click anywhere (not on an existing control) on the very
-  // first screen gives the same instant, visible response scrolling
-  // already gives — the doors crack open a touch — so clicking to
-  // "begin" isn't a silent no-op for anyone who hasn't scrolled yet.
-  window.addEventListener('click', function(e){
-    if (!entered) return; // the intro gate's own click handles entering
-    if (progress > 0.001) return;
-    if (e.target.closest('#soundToggle, #floor-indicator, #stageProject, #pdBack')) return;
-    bump(0.18);
-  });
 
   window.addEventListener('resize', function(){
     measureAndLayout();
