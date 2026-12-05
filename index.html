@@ -752,7 +752,7 @@
     --pd-gap-para:10px;     /* paragraph -> paragraph, same block */
     --pd-gap-media:24px;    /* text -> its own supporting image/chart, same section */
     --pd-gap-row:48px;      /* column gap inside a 2-col row/grid */
-    --pd-gap-section:64px;  /* between distinct sections/blocks within a band */
+    --pd-gap-section:80px;  /* between distinct sections/blocks within a band */
     --pd-band-pad:72px;     /* vertical padding per band = gap between bands */
     position:fixed;
     inset:0;
@@ -992,7 +992,7 @@
      rows below have already dropped to a narrower single column. */
   @media (max-width:1024px){
     #projectDetail{
-      --pd-gap-section:48px;
+      --pd-gap-section:64px;
       --pd-band-pad:56px;
       --pd-gap-row:32px;
     }
@@ -1014,7 +1014,7 @@
      so the hierarchy holds even at the smallest size. */
   @media (max-width:520px){
     #projectDetail{
-      --pd-gap-section:36px;
+      --pd-gap-section:48px;
       --pd-band-pad:44px;
       --pd-gap-row:24px;
     }
