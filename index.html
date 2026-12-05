@@ -772,6 +772,20 @@
   }
   #projectDetail .pd-indigo{ background:var(--pd-indigo); color:var(--pd-white); }
   #projectDetail .pd-white{ background:var(--pd-white); color:var(--pd-ink); }
+  /* Several sections in a row share the same band color (three white
+     bands back to back, six indigo ones for the phone mockups). With
+     no color change between them there's nothing marking them as
+     visually separate "pages", so one band's bottom padding plus the
+     next band's top padding was stacking into double the normal
+     section gap (144px vs. 64px) -- the exact inconsistency between
+     same-band and cross-band section transitions. This pulls same-
+     color neighbors back together so the total gap between any two
+     section headings is --pd-gap-section, whether or not a band
+     boundary happens to fall between them. */
+  #projectDetail .pd-band.pd-white + .pd-band.pd-white,
+  #projectDetail .pd-band.pd-indigo + .pd-band.pd-indigo{
+    margin-top:calc(var(--pd-gap-section) - 2 * var(--pd-band-pad));
+  }
   #projectDetail .pd-row{
     display:grid;
     grid-template-columns:1fr 1fr;
