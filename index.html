@@ -779,12 +779,28 @@
      next band's top padding was stacking into double the normal
      section gap (144px vs. 64px) -- the exact inconsistency between
      same-band and cross-band section transitions. This pulls same-
-     color neighbors back together so the total gap between any two
-     section headings is --pd-gap-section, whether or not a band
-     boundary happens to fall between them. */
+     color neighbors back together (or pushes them apart) so the
+     total gap between any two section headings is --pd-gap-section,
+     whether or not a band boundary happens to fall between them.
+
+     Split across margin-top and padding-top rather than margin-top
+     alone: when --pd-gap-section is SMALLER than 2x--pd-band-pad the
+     adjustment is negative, and a negative margin just overlaps the
+     two same-color boxes (fine -- no page background is ever
+     exposed). But when --pd-gap-section is LARGER, the adjustment is
+     positive, and a positive margin would open real empty space
+     between the two boxes -- showing the page's white background
+     through what should be one continuous color. So the positive
+     part goes into padding-top instead (part of the band's own
+     colored box, so it never exposes anything underneath), while the
+     negative part still goes into margin-top. min()/max() split the
+     one signed value into its negative-or-zero and positive-or-zero
+     halves automatically, so this keeps working as --pd-gap-section
+     changes in either direction, with no special-casing needed. */
   #projectDetail .pd-band.pd-white + .pd-band.pd-white,
   #projectDetail .pd-band.pd-indigo + .pd-band.pd-indigo{
-    margin-top:calc(var(--pd-gap-section) - 2 * var(--pd-band-pad));
+    margin-top:calc(min(0px, var(--pd-gap-section) - 2 * var(--pd-band-pad)));
+    padding-top:calc(var(--pd-band-pad) + max(0px, var(--pd-gap-section) - 2 * var(--pd-band-pad)));
   }
   #projectDetail .pd-row{
     display:grid;
