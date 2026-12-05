@@ -1479,6 +1479,14 @@
   const helloIncoming = document.getElementById('helloIncoming');
   let entered = false;
 
+  // A direct #fusion link means to land straight on the case study —
+  // skip the "GOING UP" entry gate entirely instead of showing it on
+  // top of the project detail overlay.
+  if (location.hash === '#fusion' && introGate) {
+    entered = true;
+    introGate.classList.add('hide');
+  }
+
   // Reveal "GOING UP" only once the Anton web font has actually loaded,
   // so the very first text anyone sees never flashes in the browser's
   // fallback font while Anton is still in flight. A short timeout is a
@@ -1510,6 +1518,7 @@
   // ---- Fusion case-study overlay (separate full page, own scroll) ----
   const projectDetail = document.getElementById('projectDetail');
   const pdBack = document.getElementById('pdBack');
+  let projectDetailOpen = false; // true while the Fusion case-study overlay is showing
   function openProjectDetail(updateUrl){
     projectDetailOpen = true;
     projectDetail.classList.add('open');
@@ -1684,7 +1693,6 @@
   let indicatorShown = false;
   let needleProgress = 0;
   let committedFloor = 0;
-  let projectDetailOpen = false; // true while the Fusion case-study overlay is showing
   const MAX_PROGRESS = 10;
   const DOOR_WORDS = ['HELLO', 'ABOUT ME', 'MY PROJECT', 'CONTACT ME'];
 
