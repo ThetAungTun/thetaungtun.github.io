@@ -906,9 +906,15 @@
     display:grid;
     grid-template-columns:1fr 1fr;
     gap:var(--pd-gap-row);
-    margin-bottom:var(--pd-gap-section);
+    margin-top:var(--pd-gap-media);
+    margin-bottom:var(--pd-gap-media);
     align-items:start;
   }
+  /* two classes beat .pd-section-gap's own single-class rule above,
+     so this wins regardless of stylesheet order: only the persona
+     marked as ending the section gets the big between-sections gap,
+     the other personas in the same group keep the tight media gap. */
+  #projectDetail .pd-persona.pd-section-gap{ margin-bottom:var(--pd-gap-section); }
   #projectDetail .pd-persona img{
     width:100%;
     height:auto;
@@ -1244,7 +1250,11 @@
         </ul>
       </div>
     </div>
-    <div class="pd-row pd-section-gap">
+    <!-- no pd-section-gap here: this row is immediately followed by
+         the two personas it introduces (same section), so the gap
+         comes from the first persona's own margin-top:var(--pd-gap-media)
+         instead of this row fighting it via margin collapse. -->
+    <div class="pd-row">
       <h2>Bringing User Needs to Life</h2>
       <p>Based on our interviews, we created personas to better understand users' fitness needs, including challenges such as lack of consistency, difficulty finding suitable workout plans, low motivation, and trouble tracking progress over time.</p>
     </div>
@@ -1269,7 +1279,12 @@
       </div>
     </div>
 
-    <div class="pd-persona">
+    <!-- pd-section-gap here, not on the row above: this is the LAST
+         persona before the next Anton heading ("Building a Clear
+         Fitness Journey"), so it's the one that should carry the big
+         between-sections gap. The first persona only needs the small
+         within-section gap to its neighbor below. -->
+    <div class="pd-persona pd-section-gap">
       <div>
         <img src="persona2.png" alt="Khin Su Wai persona photo">
         <div class="pd-persona-name">Khin Su Wai</div>
