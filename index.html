@@ -742,6 +742,17 @@
     --pd-blue:#1659FF;
     --pd-ink:#161616;
     --pd-dim:#555860;
+    /* Spacing scale for this page. Everything below is a multiple of
+       one of these five tokens rather than a one-off number, so the
+       gap between a heading and its own paragraph (tight) always
+       reads as clearly smaller than the gap between one section and
+       the next (section) — and so changing the rhythm later means
+       editing one value here, not hunting through every rule. */
+    --pd-gap-tight:12px;    /* heading -> its own paragraph/content */
+    --pd-gap-para:16px;     /* paragraph -> paragraph, same block */
+    --pd-gap-row:48px;      /* column gap inside a 2-col row/grid */
+    --pd-gap-section:64px;  /* between distinct sections/blocks within a band */
+    --pd-band-pad:72px;     /* vertical padding per band = gap between bands */
     position:fixed;
     inset:0;
     z-index:500;
@@ -756,14 +767,14 @@
   #projectDetail.open{ display:block; }
   #projectDetail *{ box-sizing:border-box; }
   #projectDetail .pd-band{
-    padding:72px 7vw;
+    padding:var(--pd-band-pad) 7vw;
   }
   #projectDetail .pd-indigo{ background:var(--pd-indigo); color:var(--pd-white); }
   #projectDetail .pd-white{ background:var(--pd-white); color:var(--pd-ink); }
   #projectDetail .pd-row{
     display:grid;
     grid-template-columns:1fr 1fr;
-    gap:48px;
+    gap:var(--pd-gap-row);
     align-items:start;
   }
   #projectDetail .pd-row.pd-center{ align-items:center; }
@@ -813,20 +824,25 @@
     font-size:clamp(24px,2.6vw,32px);
     font-weight:400;
     line-height:1.2;
-    margin:0 0 4px;
+    /* was 4px (and 18px via a .pd-phone-heading override elsewhere) —
+       both now use the same tight-grouping token, so a heading sits
+       the same distance from its own paragraph everywhere on the
+       page, instead of two different gaps depending on which band
+       it's in. */
+    margin:0 0 var(--pd-gap-tight);
     letter-spacing:0.3px;
   }
   #projectDetail p{
     font-size:18px;
     line-height:1.55;
-    margin:0 0 18px;
+    margin:0 0 var(--pd-gap-para);
   }
   #projectDetail p:last-child{ margin-bottom:0; }
   #projectDetail .pd-photo-pair{
     display:grid;
     grid-template-columns:1fr 1fr;
     gap:24px;
-    margin-top:64px;
+    margin-top:var(--pd-gap-section);
   }
   #projectDetail .pd-photo-pair img{
     width:100%;
@@ -840,7 +856,7 @@
     display:flex;
     flex-wrap:wrap;
     gap:36px;
-    margin:64px 0 64px;
+    margin:var(--pd-gap-section) 0;
   }
   #projectDetail .pd-legend-item{
     display:flex;
@@ -862,13 +878,13 @@
     line-height:1.55;
     margin-bottom:8px;
   }
-  #projectDetail .pd-section-gap{ margin-bottom:64px; }
+  #projectDetail .pd-section-gap{ margin-bottom:var(--pd-gap-section); }
   #projectDetail .pd-section-gap:last-child{ margin-bottom:0; }
   #projectDetail .pd-persona{
     display:grid;
     grid-template-columns:1fr 1fr;
-    gap:48px;
-    margin-bottom:64px;
+    gap:var(--pd-gap-row);
+    margin-bottom:var(--pd-gap-section);
     align-items:start;
   }
   #projectDetail .pd-persona img{
@@ -904,12 +920,14 @@
     border-bottom:1px solid #e6e6e6;
     line-height:1.45;
   }
-  #projectDetail .pd-sitemap-wrap{ margin-top:64px; }
+  #projectDetail .pd-sitemap-wrap{ margin-top:var(--pd-gap-section); }
   #projectDetail .pd-sitemap-wrap svg{ width:100%; height:auto; display:block; }
   #projectDetail .pd-phone-heading{
     max-width:360px;
   }
-  #projectDetail .pd-phone-heading h2{ margin-bottom:18px; }
+  /* no more phone-heading h2 override — it used to set 18px here while
+     the default h2 rule above used 4px; both now share the same
+     --pd-gap-tight token. */
   #projectDetail .pd-phone-pair{
     display:flex;
     gap:22px;
@@ -945,17 +963,37 @@
   #projectDetail .pd-swatch-card.pd-sw-mint{ background:var(--pd-mint); color:var(--pd-navy); }
   #projectDetail .pd-swatch-card.pd-sw-navy{ background:var(--pd-navy); color:var(--pd-white); }
 
+  /* Tablet: the same spacing scale, just scaled down a step so the
+     64/72px desktop rhythm doesn't feel oversized once the 2-column
+     rows below have already dropped to a narrower single column. */
+  @media (max-width:1024px){
+    #projectDetail{
+      --pd-gap-section:48px;
+      --pd-band-pad:56px;
+      --pd-gap-row:32px;
+    }
+  }
   @media (max-width:860px){
-    #projectDetail .pd-band{ padding:48px 6vw; }
+    #projectDetail .pd-band{ padding:var(--pd-band-pad) 6vw; }
     #projectDetail .pd-row,
     #projectDetail .pd-persona{
       grid-template-columns:1fr;
-      gap:28px;
+      gap:var(--pd-gap-row);
     }
     #projectDetail .pd-photo-pair{ grid-template-columns:1fr; }
-    #projectDetail .pd-phone-pair{ justify-content:center; margin-top:28px; }
+    #projectDetail .pd-phone-pair{ justify-content:center; margin-top:var(--pd-gap-row); }
     #projectDetail .pd-swatch-grid{ grid-template-columns:1fr; }
     #projectDetail .pd-meta-row{ max-width:none; }
+  }
+  /* Mobile: one more step down. Section gaps stay clearly bigger than
+     the tight heading->paragraph gap (--pd-gap-tight is untouched),
+     so the hierarchy holds even at the smallest size. */
+  @media (max-width:520px){
+    #projectDetail{
+      --pd-gap-section:36px;
+      --pd-band-pad:44px;
+      --pd-gap-row:24px;
+    }
   }
 </style>
 </head>
@@ -1126,7 +1164,7 @@
         <p>The interviews were structured around the following key areas:</p>
       </div>
     </div>
-    <div style="width:100%;max-width:820px;margin:64px auto 0;box-sizing:border-box;overflow:visible;">
+    <div style="width:100%;max-width:820px;margin:var(--pd-gap-section) auto 0;box-sizing:border-box;overflow:visible;">
       <svg viewBox="-156 -156 1432 1432" xmlns="http://www.w3.org/2000/svg" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" style="width:100%;height:auto;display:block;">
 <g stroke="#fff" stroke-width="3">
   <path fill="var(--pd-orange)" d="M 560.0 14.0 A 546 546 0 0 1 946.1 173.9 L 711.7 408.3 A 214 214 0 0 0 560.0 345.5 Z"/>
