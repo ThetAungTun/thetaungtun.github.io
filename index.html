@@ -748,8 +748,9 @@
        reads as clearly smaller than the gap between one section and
        the next (section) — and so changing the rhythm later means
        editing one value here, not hunting through every rule. */
-    --pd-gap-tight:12px;    /* heading -> its own paragraph/content */
-    --pd-gap-para:16px;     /* paragraph -> paragraph, same block */
+    --pd-gap-tight:8px;     /* heading -> its own paragraph/content */
+    --pd-gap-para:10px;     /* paragraph -> paragraph, same block */
+    --pd-gap-media:24px;    /* text -> its own supporting image/chart, same section */
     --pd-gap-row:48px;      /* column gap inside a 2-col row/grid */
     --pd-gap-section:64px;  /* between distinct sections/blocks within a band */
     --pd-band-pad:72px;     /* vertical padding per band = gap between bands */
@@ -842,7 +843,10 @@
     display:grid;
     grid-template-columns:1fr 1fr;
     gap:24px;
-    margin-top:var(--pd-gap-section);
+    /* these photos illustrate the paragraph directly above, in the
+       same section — not a new one — so they use the tighter
+       text-to-media gap, not the between-sections gap. */
+    margin-top:var(--pd-gap-media);
   }
   #projectDetail .pd-photo-pair img{
     width:100%;
@@ -856,7 +860,11 @@
     display:flex;
     flex-wrap:wrap;
     gap:36px;
-    margin:var(--pd-gap-section) 0;
+    /* top: this legend explains the chart directly above it, same
+       section, so it's the tighter media gap. bottom: it's the last
+       thing before a genuinely new section/heading, so that stays
+       the full section gap. */
+    margin:var(--pd-gap-media) 0 var(--pd-gap-section);
   }
   #projectDetail .pd-legend-item{
     display:flex;
@@ -920,7 +928,9 @@
     border-bottom:1px solid #e6e6e6;
     line-height:1.45;
   }
-  #projectDetail .pd-sitemap-wrap{ margin-top:var(--pd-gap-section); }
+  /* the sitemap diagram illustrates the paragraph right above it,
+     same section — tighter media gap, not a new-section gap. */
+  #projectDetail .pd-sitemap-wrap{ margin-top:var(--pd-gap-media); }
   #projectDetail .pd-sitemap-wrap svg{ width:100%; height:auto; display:block; }
   #projectDetail .pd-phone-heading{
     max-width:360px;
@@ -981,7 +991,7 @@
       gap:var(--pd-gap-row);
     }
     #projectDetail .pd-photo-pair{ grid-template-columns:1fr; }
-    #projectDetail .pd-phone-pair{ justify-content:center; margin-top:var(--pd-gap-row); }
+    #projectDetail .pd-phone-pair{ justify-content:center; margin-top:var(--pd-gap-media); }
     #projectDetail .pd-swatch-grid{ grid-template-columns:1fr; }
     #projectDetail .pd-meta-row{ max-width:none; }
   }
@@ -1164,7 +1174,7 @@
         <p>The interviews were structured around the following key areas:</p>
       </div>
     </div>
-    <div style="width:100%;max-width:820px;margin:var(--pd-gap-section) auto 0;box-sizing:border-box;overflow:visible;">
+    <div style="width:100%;max-width:820px;margin:var(--pd-gap-media) auto 0;box-sizing:border-box;overflow:visible;">
       <svg viewBox="-156 -156 1432 1432" xmlns="http://www.w3.org/2000/svg" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" style="width:100%;height:auto;display:block;">
 <g stroke="#fff" stroke-width="3">
   <path fill="var(--pd-orange)" d="M 560.0 14.0 A 546 546 0 0 1 946.1 173.9 L 711.7 408.3 A 214 214 0 0 0 560.0 345.5 Z"/>
