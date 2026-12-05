@@ -824,7 +824,10 @@
     font-size:clamp(36px,4.2vw,56px);
     font-weight:400;
     line-height:1.05;
-    margin-bottom:22px;
+    /* was a one-off 22px -- this is the exact same role as any other
+       heading->its-own-content pair on the page (h2->p), so it now
+       uses the same --pd-gap-tight token instead of its own number. */
+    margin-bottom:var(--pd-gap-tight);
     letter-spacing:0.5px;
   }
   #projectDetail .pd-desc{
@@ -832,7 +835,11 @@
     line-height:1.5;
     max-width:460px;
     opacity:0.92;
-    margin-bottom:46px;
+    /* was a one-off 46px -- the meta rows below are a structured
+       info block (duration/role/tools), the same role as the photo
+       pairs, legend, and swatch grid elsewhere, all of which use
+       --pd-gap-media for text->its-own-supporting-block. */
+    margin-bottom:var(--pd-gap-media);
   }
   #projectDetail .pd-meta-row{
     display:flex;
@@ -940,14 +947,21 @@
   }
   #projectDetail .pd-persona-name{
     font-size:15px;
-    margin-top:10px;
+    /* was a one-off 10px -- a caption sits on its image exactly as
+       tightly as a heading sits on its own paragraph, so this now
+       shares --pd-gap-tight instead of its own number. */
+    margin-top:var(--pd-gap-tight);
     opacity:0.8;
   }
   #projectDetail .pd-quote{
     font-weight:700;
     font-size:18px;
     line-height:1.4;
-    margin-bottom:28px;
+    /* was a one-off 28px -- the pain/workarounds table right below is
+       a structured data block, the same role as the photo pairs,
+       legend, meta rows, and swatch grid elsewhere, all of which use
+       --pd-gap-media for text->its-own-supporting-block. */
+    margin-bottom:var(--pd-gap-media);
   }
   #projectDetail .pd-pain-table{
     display:grid;
@@ -991,6 +1005,12 @@
     grid-template-columns:1fr 1fr;
     gap:18px;
     max-width:600px;
+    /* was relying only on the paragraph's own 10px margin-bottom --
+       every other text->its-own-supporting-block pairing on the page
+       (photo pairs, legend, meta rows) uses --pd-gap-media, so this
+       picks up an explicit margin-top to match instead of silently
+       using a smaller gap. */
+    margin-top:var(--pd-gap-media);
   }
   #projectDetail .pd-swatch-card{
     aspect-ratio:2.3/1;
