@@ -1167,7 +1167,13 @@
   </div>
 
   <div class="pd-band pd-white">
-    <div class="pd-row pd-section-gap">
+    <!-- no pd-section-gap here: this row is followed by the radar
+         chart that directly illustrates it (same section), so the
+         gap comes from the chart's own margin-top:var(--pd-gap-media)
+         instead. With both margins present, collapsing would just
+         take the larger (section) one and silently undo the media
+         gap below. -->
+    <div class="pd-row">
       <h2>What Keeps People Consistent in Fitness</h2>
       <div>
         <p>We conducted interviews with around 20 people aged 20–35 to understand their fitness habits, workout routines, and what helps them stay consistent and motivated in maintaining their exercise lifestyle.</p>
@@ -1269,7 +1275,12 @@
       </div>
     </div>
 
-    <div class="pd-row pd-section-gap">
+    <!-- same reasoning as "What Keeps People Consistent" above: this
+         row is immediately followed by the sitemap diagram that
+         illustrates it (same section), so the gap comes from the
+         sitemap's own margin-top:var(--pd-gap-media), not from a
+         pd-section-gap here fighting it via margin collapse. -->
+    <div class="pd-row">
       <h2>Building a Clear Fitness Journey</h2>
       <p>Based on user needs and research insights, I structured the app to keep fitness simple, personalized, and easy to navigate. The goal was to reduce confusion and help users quickly access workouts, tracking, and motivation tools.</p>
     </div>
