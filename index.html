@@ -379,12 +379,13 @@
     color:transparent;
     -webkit-text-stroke:1.5px var(--ink);
     text-stroke:1.5px var(--ink);
-    /* same thickened stroke + glow treatment as .explore-title below —
-       these two are the same stylistic role (outlined flicker caption
-       under a big heading) and should match exactly, not just be
-       close. At this larger size the stroke itself carries enough
-       weight to read, so the glow is dialed back a lot — it was
-       compensating for a thin stroke at the old, smaller size. */
+    /* this outlined/flicker treatment used to be shared with
+       .explore-title (the About floor's caption) -- that floor has
+       since moved to a plain lead/title/exp-sub pattern instead, so
+       .tinker-title is now the only caption styled this way. At this
+       larger size the stroke itself carries enough weight to read,
+       so the glow is dialed back a lot — it was compensating for a
+       thin stroke at the old, smaller size. */
     filter:drop-shadow(0 0 0.5px rgba(227,232,255,0.25));
   }
   .stage .tinker-title .ch{
@@ -392,24 +393,6 @@
   }
   .stage .tinker-title .ch.flicker{
     animation:flicker 2.6s linear infinite;
-  }
-  .stage .explore-title{
-    /* This one caption is now a full sentence rather than a short
-       tagline, so it drops the big-Anton/outlined-stroke/flicker
-       treatment (still used by .tinker-title, unchanged) in favor of
-       a plain, fully-readable Helvetica Neue paragraph, sized and
-       width-capped to wrap into a comfortable multi-line block
-       instead of stretching edge-to-edge. */
-    margin-top:22px;
-    font-family:'Helvetica Neue', Helvetica, Arial, sans-serif;
-    font-weight:400;
-    font-size:clamp(18px,2.8vw,34px);
-    line-height:1.5;
-    max-width:780px;
-    margin-left:auto;
-    margin-right:auto;
-    letter-spacing:0;
-    color:var(--ink);
   }
   /* ---------- MY PROJECT floor content ---------- */
   #projectContent{
@@ -505,14 +488,16 @@
     letter-spacing:1px;
     max-width:80vw;
   }
-  /* contact-sub is a much shorter caption than the tinker-title/
-     explore-title captions the other floors use below their own
-     heading — without something to make up that difference, this
-     floor's shorter "stuff below the heading" would pull Have a
-     project in mind? away from THET/role-title/exp-years' shared
-     vertical spot (a .stage centers its whole lead+heading+caption
-     block, so a shorter tail shifts the heading down). This invisible
-     spacer makes up the gap so the heading lands in the same place. */
+  /* contact-sub (here) and exp-sub (the About floor's caption) are
+     both a much shorter single-line caption than the tinker-title
+     caption the Role floor uses below its own heading — without
+     something to make up that difference, each floor's shorter
+     "stuff below the heading" would pull its own heading away from
+     THET/role-title's shared vertical spot (a .stage centers its
+     whole lead+heading+caption block, so a shorter tail shifts the
+     heading down). This invisible spacer, used after both contact-sub
+     and exp-sub, makes up the gap so every floor's heading lands in
+     the same place. */
   .stage .caption-gap-fix{
     height:41px;
   }
@@ -697,7 +682,6 @@
      that motion *is* the experience here, not an extra on top of it. */
   @media (prefers-reduced-motion: reduce){
     .stage .tinker-title .ch.flicker,
-    .stage .explore-title .ch.flicker,
     .scroll-cue span,
     #enterHint{
       animation:none !important;
@@ -1138,9 +1122,17 @@
 
 <div id="aboutContent">
   <div class="stage" id="stageExperience">
-    <div class="lead placeholder-line" aria-hidden="true">&nbsp;</div>
-    <div class="exp-years anton">Master's in<br>Interaction Design</div>
-    <div class="explore-title" id="exploreTitle">I'm currently pursuing a Master's in Interaction Design, exploring new ways to make digital products more intuitive, engaging, and human.</div>
+    <div class="lead">Currently pursuing a</div>
+    <div class="exp-years anton">Master's<br>Degree</div>
+    <div class="exp-sub">in Interaction Design</div>
+    <!-- exp-sub is the same short single-line caption style as
+         contact-sub, not the tall tinker-title/old-explore-title
+         caption the shared heading-alignment math (see .lead comment
+         above and .caption-gap-fix below) was built around -- same
+         fix as the contact floor: an invisible spacer makes up the
+         height difference so this floor's heading still lands at the
+         same shared vertical spot as the other floors. -->
+    <div class="caption-gap-fix" aria-hidden="true">&nbsp;</div>
   </div>
 </div>
 
