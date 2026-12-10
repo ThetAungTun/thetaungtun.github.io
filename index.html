@@ -356,8 +356,12 @@
     pointer-events:none;
   }
   .stage .exp-years{
-    font-size:clamp(48px,11vw,145px);
-    /* same readability bump as .role-title, same reasoning */
+    /* smaller than the other floors' headings (.name, .role-title) --
+       this floor now carries a second line of content below it (the
+       philosophy statement), so its heading gives up some size to
+       keep the whole floor fitting in one screen (see the comment by
+       .philosophy-title below for why that matters here). */
+    font-size:clamp(32px,7vw,82px);
     line-height:1.05;
     letter-spacing:-2px;
     color:var(--ink);
@@ -366,15 +370,28 @@
   .stage .exp-sub{
     margin-top:16px;
     font-size:clamp(14px,2vw,19px);
-    /* title (.exp-years) is a solid fill; this caption is the
-       outlined counterpart -- same text-stroke treatment as
-       .tinker-title (the Contact floor's caption), so the About
-       floor's caption reads consistently with the rest. */
+    color:var(--dim);
+    letter-spacing:1px;
+    max-width:80vw;
+  }
+  /* Tried an outlined/text-stroke treatment on .exp-sub for a bit --
+     reverted back to plain filled since that's what was asked for.
+     Kept the rule here, unused, in case the outlined-caption look
+     gets picked back up later instead of rewriting it from scratch. */
+  .stage .exp-sub.outline-variant{
     color:transparent;
     -webkit-text-stroke:1px var(--dim);
     text-stroke:1px var(--dim);
-    letter-spacing:1px;
-    max-width:80vw;
+  }
+  .stage .philosophy-lead{
+    margin-top:2px;
+  }
+  .stage .philosophy-title{
+    font-size:clamp(18px,3.4vw,42px);
+    line-height:1.15;
+    letter-spacing:-0.5px;
+    color:var(--ink);
+    max-width:90vw;
   }
   .stage .tinker-title{
     margin-top:18px;
@@ -1131,14 +1148,21 @@
     <div class="lead">Currently pursuing a</div>
     <div class="exp-years anton">Master's<br>Degree</div>
     <div class="exp-sub">in Interaction Design</div>
-    <!-- exp-sub is the same short single-line caption style as
-         contact-sub, not the tall tinker-title/old-explore-title
-         caption the shared heading-alignment math (see .lead comment
-         above and .caption-gap-fix below) was built around -- same
-         fix as the contact floor: an invisible spacer makes up the
-         height difference so this floor's heading still lands at the
-         same shared vertical spot as the other floors. -->
-    <div class="caption-gap-fix" aria-hidden="true">&nbsp;</div>
+    <!-- This floor now carries a second block below (the philosophy
+         statement), so it's taller than the other floors and the
+         caption-gap-fix spacer (see the contact floor's own comment
+         near .caption-gap-fix) no longer buys this floor's heading
+         exact alignment with the rest anyway -- dropped it here to
+         win back the vertical room instead. Every floor's wheel/touch
+         scroll is captured for the elevator itself (see the wheel/
+         touchmove handlers below), so nothing here can rely on the
+         floor scrolling internally: the whole stack has to fit in
+         one screen, which is why both the heading above and the
+         philosophy line below are sized smaller than a single-block
+         floor's heading would be. -->
+    <div class="lead philosophy-lead">I believe design should be</div>
+    <div class="philosophy-title anton">Human &amp; Meaningful</div>
+    <div class="exp-sub">Not just visually appealing.</div>
   </div>
 </div>
 
