@@ -629,7 +629,7 @@
     display:inline-block;
   }
   .goingUpText .ch.flicker{
-    animation:flicker 2.6s linear infinite;
+    animation:flicker 2s linear infinite;
   }
   /* a solid-color duplicate of the same word, sitting exactly on top of
      the outline, clipped so only the bottom portion shows. At rest it
@@ -2380,7 +2380,7 @@
       span.textContent = ch === ' ' ? '\u00A0' : ch;
       if (/[a-zA-Z]/.test(ch) && i % 5 === 2) {
         span.classList.add('flicker');
-        span.style.animationDelay = (-(i * 0.37 % 2.6)).toFixed(2) + 's';
+        span.style.animationDelay = (-(i * 0.37 % 2)).toFixed(2) + 's';
       }
       frag.appendChild(span);
     }
