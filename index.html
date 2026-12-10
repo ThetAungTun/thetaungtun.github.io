@@ -356,12 +356,10 @@
     pointer-events:none;
   }
   .stage .exp-years{
-    /* smaller than the other floors' headings (.name, .role-title) --
-       this floor now carries a second line of content below it (the
-       philosophy statement), so its heading gives up some size to
-       keep the whole floor fitting in one screen (see the comment by
-       .philosophy-title below for why that matters here). */
-    font-size:clamp(32px,7vw,82px);
+    /* same readability bump as .role-title, same reasoning -- back to
+       full size now that the philosophy line lives on its own stage
+       (stagePhilosophy) instead of stacked under this one. */
+    font-size:clamp(48px,11vw,145px);
     line-height:1.05;
     letter-spacing:-2px;
     color:var(--ink);
@@ -382,16 +380,6 @@
     color:transparent;
     -webkit-text-stroke:1px var(--dim);
     text-stroke:1px var(--dim);
-  }
-  .stage .philosophy-lead{
-    margin-top:2px;
-  }
-  .stage .philosophy-title{
-    font-size:clamp(18px,3.4vw,42px);
-    line-height:1.15;
-    letter-spacing:-0.5px;
-    color:var(--ink);
-    max-width:90vw;
   }
   .stage .tinker-title{
     margin-top:18px;
@@ -1144,25 +1132,33 @@
 </div>
 
 <div id="aboutContent">
+  <!-- Two stages, same pattern as #content's stageName/stageRole: they
+       occupy the same spot (position:absolute;inset:0, from .stage) and
+       crossfade in place during this floor's own hold phase (progress
+       4->5 -- see swapProgress2/swapEased2 in render()), instead of
+       being stacked on top of each other in one screen. That's also
+       why each can use the full-size heading treatment again: every
+       floor's wheel/touch scroll is captured for the elevator itself,
+       so a floor's content can never scroll internally, but it CAN
+       swap to a second full screen in place like floor 0 does. -->
   <div class="stage" id="stageExperience">
     <div class="lead">Currently pursuing a</div>
     <div class="exp-years anton">Master's<br>Degree</div>
     <div class="exp-sub">in Interaction Design</div>
-    <!-- This floor now carries a second block below (the philosophy
-         statement), so it's taller than the other floors and the
-         caption-gap-fix spacer (see the contact floor's own comment
-         near .caption-gap-fix) no longer buys this floor's heading
-         exact alignment with the rest anyway -- dropped it here to
-         win back the vertical room instead. Every floor's wheel/touch
-         scroll is captured for the elevator itself (see the wheel/
-         touchmove handlers below), so nothing here can rely on the
-         floor scrolling internally: the whole stack has to fit in
-         one screen, which is why both the heading above and the
-         philosophy line below are sized smaller than a single-block
-         floor's heading would be. -->
-    <div class="lead philosophy-lead">I believe design should be</div>
-    <div class="philosophy-title anton">Human &amp; Meaningful</div>
+    <!-- exp-sub is the same short single-line caption style as
+         contact-sub, not the tall tinker-title caption the shared
+         heading-alignment math (see .lead comment near .stage above
+         and .caption-gap-fix below) was built around -- same fix as
+         the contact floor: an invisible spacer makes up the height
+         difference so this floor's heading still lands at the same
+         shared vertical spot as the other floors. -->
+    <div class="caption-gap-fix" aria-hidden="true">&nbsp;</div>
+  </div>
+  <div class="stage" id="stagePhilosophy">
+    <div class="lead">I believe design should be</div>
+    <div class="exp-years anton">Human &amp;<br>Meaningful</div>
     <div class="exp-sub">Not just visually appealing.</div>
+    <div class="caption-gap-fix" aria-hidden="true">&nbsp;</div>
   </div>
 </div>
 
@@ -1534,6 +1530,8 @@
   const content = document.getElementById('content');
   const stageName = document.getElementById('stageName');
   const stageRole = document.getElementById('stageRole');
+  const stageExperience = document.getElementById('stageExperience');
+  const stagePhilosophy = document.getElementById('stagePhilosophy');
   const aboutContent = document.getElementById('aboutContent');
   const projectContent = document.getElementById('projectContent');
   const contactContent = document.getElementById('contactContent');
@@ -1893,6 +1891,14 @@
     const swapProgress = clamp(progress - 1, 0, 1);
     const swapEased = swapProgress * swapProgress * (3 - 2 * swapProgress);
 
+    // same in-place crossfade, mirrored for the ABOUT floor's own hold
+    // phase (progress 4->5, see the cycle chart above stageName/stageRole
+    // below) -- "Currently pursuing a Master's Degree" swaps to the
+    // "Human & Meaningful" philosophy line mid-scroll, same as floor 0's
+    // THET -> UX/UI DESIGNER swap.
+    const swapProgress2 = clamp(progress - 4, 0, 1);
+    const swapEased2 = swapProgress2 * swapProgress2 * (3 - 2 * swapProgress2);
+
     // swap the door word right as each close begins (progress 2, then 5),
     // while the doors are still parked fully open — so the *closing*
     // motion itself is what reforms the next word, instead of closing
@@ -2074,6 +2080,11 @@
     stageName.style.transform = `translateY(${-swapEased * 110}px) scale(${1 - swapEased * 0.08})`;
     stageRole.style.opacity = clamp((swapEased - 0.15) / 0.85, 0, 1);
     stageRole.style.transform = `translateY(${(1 - swapEased) * 110}px) scale(${0.94 + swapEased * 0.06})`;
+    // same swap treatment for the About floor's two stages
+    stageExperience.style.opacity = clamp(1 - swapEased2 * 1.3, 0, 1);
+    stageExperience.style.transform = `translateY(${-swapEased2 * 110}px) scale(${1 - swapEased2 * 0.08})`;
+    stagePhilosophy.style.opacity = clamp((swapEased2 - 0.15) / 0.85, 0, 1);
+    stagePhilosophy.style.transform = `translateY(${(1 - swapEased2) * 110}px) scale(${0.94 + swapEased2 * 0.06})`;
 
     scrollCue.style.opacity = progress > 0.03 ? 0 : 1;
 
@@ -2105,11 +2116,14 @@
   // Tapping a floor number cuts straight to that floor's own door/content
   // already shut, then plays just the opening there — no travelling
   // through (and flashing past) every floor in between.
-  // Floor 0 alone has its own internal crossfade mid-hold (name -> role
-  // title), so its target has to land before that starts (progress 1-2
-  // is "THET" fading into "UX / UI DESIGNER"); 1.1 sits safely in the
-  // "THET" part rather than landing mid-crossfade with both overlapping.
-  const FLOOR_TARGETS = [1.1, 4.5, 7.5, MAX_PROGRESS];
+  // Floor 0 and floor 1 each have their own internal crossfade mid-hold
+  // (floor 0: name -> role title; floor 1: degree -> philosophy line),
+  // so their targets have to land before that starts -- 1.1 sits safely
+  // in the "THET" part of floor 0's hold (progress 1-2) rather than
+  // landing mid-crossfade with both overlapping, and 4.1 does the same
+  // for floor 1's hold (progress 4-5), landing on "Master's Degree"
+  // rather than mid-swap into "Human & Meaningful".
+  const FLOOR_TARGETS = [1.1, 4.1, 7.5, MAX_PROGRESS];
   const FLOOR_CONTENT_ELS = [content, aboutContent, projectContent, contactContent];
   // Undo whatever a previous, interrupted fade-out left in place — the
   // inline transition exists only for that one brief fade, and render()
