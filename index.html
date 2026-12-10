@@ -2410,7 +2410,7 @@
   if (goingUpLetters && goingUpLetters.length &&
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     (function scheduleFlicker(){
-      const delay = 1800 + Math.random() * 2200;
+      const delay = 700 + Math.random() * 900;
       setTimeout(function(){
         const span = goingUpLetters[Math.floor(Math.random() * goingUpLetters.length)];
         span.classList.add('flicker');
