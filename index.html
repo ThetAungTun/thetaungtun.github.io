@@ -366,7 +366,13 @@
   .stage .exp-sub{
     margin-top:16px;
     font-size:clamp(14px,2vw,19px);
-    color:var(--dim);
+    /* title (.exp-years) is a solid fill; this caption is the
+       outlined counterpart -- same text-stroke treatment as
+       .tinker-title (the Contact floor's caption), so the About
+       floor's caption reads consistently with the rest. */
+    color:transparent;
+    -webkit-text-stroke:1px var(--dim);
+    text-stroke:1px var(--dim);
     letter-spacing:1px;
     max-width:80vw;
   }
