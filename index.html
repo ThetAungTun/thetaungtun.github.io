@@ -538,25 +538,12 @@
     opacity:0.6;
     letter-spacing:0.5px;
   }
-  /* A highlight on the stroke itself, not a fill: the letter stays
-     hollow (same transparent fill as the rest of the word) the whole
-     time -- only its outline brightens and glows at the peak, like a
-     quick flash of light catching just that line, then fades back to
-     the same dim stroke as its neighbors. Played as a one-shot
-     (startIntroFlicker in the script below adds/removes this class on
-     a single letter at a time, never more than one at once), not an
-     infinite per-letter loop. */
-  @keyframes flickerOnce{
-    0%, 100%{
-      -webkit-text-stroke-color:var(--ink);
-      text-stroke-color:var(--ink);
-      filter:none;
-    }
-    35%{
-      -webkit-text-stroke-color:#fff;
-      text-stroke-color:#fff;
-      filter:drop-shadow(0 0 8px rgba(227,232,255,0.9));
-    }
+  @keyframes flicker{
+    0%, 3%, 6%, 100%{ opacity:1; }
+    4%{ opacity:0.25; }
+    5%{ opacity:0.85; }
+    7%{ opacity:0.4; }
+    8%{ opacity:1; }
   }
 
   .scroll-cue{
@@ -642,7 +629,7 @@
     display:inline-block;
   }
   .goingUpText .ch.flicker{
-    animation:flickerOnce 0.7s ease-out;
+    animation:flicker 2.6s linear infinite;
   }
   /* a solid-color duplicate of the same word, sitting exactly on top of
      the outline, clipped so only the bottom portion shows. At rest it
@@ -2372,56 +2359,38 @@
     render();
   });
 
-  // Wrap an element's own leading text node in per-letter spans, so
-  // individual letters can be picked out for the flicker below.
-  // Touches only that leading text node -- any other child element
-  // already inside (e.g. goingUpText's own .goingUpFill clip-reveal
-  // layer) is left completely alone, so this is safe to use on an
-  // element that already has child markup.
+  // Wrap an element's own leading text node in per-letter spans so a
+  // few characters can flicker, like something hand-tinkered rather
+  // than machine-set. Touches only that leading text node -- any
+  // other child element already inside (e.g. goingUpText's own
+  // .goingUpFill clip-reveal layer) is left completely alone, so this
+  // is safe to use on an element that already has child markup.
   function jitterLeadingText(el){
-    if (!el) return null;
+    if (!el) return;
     const textNode = Array.prototype.find.call(el.childNodes, function(n){
       return n.nodeType === Node.TEXT_NODE;
     });
-    if (!textNode) return null;
+    if (!textNode) return;
     const text = textNode.textContent;
     const frag = document.createDocumentFragment();
-    const spans = [];
     for (let i = 0; i < text.length; i++) {
       const ch = text[i];
       const span = document.createElement('span');
       span.className = 'ch';
       span.textContent = ch === ' ' ? '\u00A0' : ch;
-      if (/[a-zA-Z]/.test(ch)) spans.push(span);
+      if (/[a-zA-Z]/.test(ch) && i % 5 === 2) {
+        span.classList.add('flicker');
+        span.style.animationDelay = (-(i * 0.37 % 2.6)).toFixed(2) + 's';
+      }
       frag.appendChild(span);
     }
     el.replaceChild(frag, textNode);
-    return spans;
   }
   // The intro gate's "GOING UP" now carries the per-letter flicker
   // that tinker-title ("Full-Time Thinker") used to have -- that
   // caption is a plain filled Helvetica Neue line now (see its own
-  // CSS comment), so this is the only flickering text left. Only one
-  // letter at a time: a single timer picks one eligible span, plays
-  // the one-shot flickerOnce animation on it, then waits a while
-  // before picking the next -- never more than one lit at once, and
-  // spaced out rather than a constant flutter.
-  const goingUpLetters = jitterLeadingText(document.getElementById('goingUpText'));
-  if (goingUpLetters && goingUpLetters.length &&
-      !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    (function scheduleFlicker(){
-      const delay = 700 + Math.random() * 900;
-      setTimeout(function(){
-        const span = goingUpLetters[Math.floor(Math.random() * goingUpLetters.length)];
-        span.classList.add('flicker');
-        span.addEventListener('animationend', function done(){
-          span.classList.remove('flicker');
-          span.removeEventListener('animationend', done);
-        });
-        scheduleFlicker();
-      }, delay);
-    })();
-  }
+  // CSS comment), so this is the only flickering text left.
+  jitterLeadingText(document.getElementById('goingUpText'));
 
   measureAndLayout();
   if (document.fonts && document.fonts.ready) {
