@@ -394,29 +394,22 @@
     animation:flicker 2.6s linear infinite;
   }
   .stage .explore-title{
-    margin-top:18px;
-    font-size:clamp(20px,5vw,56px);
-    line-height:1.1;
-    max-width:94vw;
-    letter-spacing:0.3px;
-    color:transparent;
-    -webkit-text-stroke:1.5px var(--ink);
-    text-stroke:1.5px var(--ink);
-    /* A thin 1px-ish outline on a sentence-length line of mixed-case
-       text reads as a faint wire at this size, especially against a
-       card color this close in value to the ink. Thickening the
-       stroke a little keeps the hollow/outline look (no fill) but
-       gives the letter edges enough weight to read. At this larger
-       size a strong glow on top made it look blown-out and harder to
-       read, not easier, so it's dialed way back — just enough to
-       soften the edge. */
-    filter:drop-shadow(0 0 0.5px rgba(227,232,255,0.25));
-  }
-  .stage .explore-title .ch{
-    display:inline-block;
-  }
-  .stage .explore-title .ch.flicker{
-    animation:flicker 2.6s linear infinite;
+    /* This one caption is now a full sentence rather than a short
+       tagline, so it drops the big-Anton/outlined-stroke/flicker
+       treatment (still used by .tinker-title, unchanged) in favor of
+       a plain, fully-readable Helvetica Neue paragraph, sized and
+       width-capped to wrap into a comfortable multi-line block
+       instead of stretching edge-to-edge. */
+    margin-top:22px;
+    font-family:'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-weight:400;
+    font-size:clamp(18px,2.8vw,34px);
+    line-height:1.5;
+    max-width:780px;
+    margin-left:auto;
+    margin-right:auto;
+    letter-spacing:0;
+    color:var(--ink);
   }
   /* ---------- MY PROJECT floor content ---------- */
   #projectContent{
@@ -1147,7 +1140,7 @@
   <div class="stage" id="stageExperience">
     <div class="lead placeholder-line" aria-hidden="true">&nbsp;</div>
     <div class="exp-years anton">Master's in<br>Interaction Design</div>
-    <div class="explore-title anton" id="exploreTitle">Exploring what makes digital feel human.</div>
+    <div class="explore-title" id="exploreTitle">I'm currently pursuing a Master's in Interaction Design, exploring new ways to make digital products more intuitive, engaging, and human.</div>
   </div>
 </div>
 
@@ -2351,11 +2344,12 @@
       el.appendChild(span);
     }
   }
-  // Both titles stay outlined and keep their per-letter flicker; neither
-  // tilts/bumps individual letters off the baseline anymore \u2014 that read
-  // as a warped, wavy line rather than a stylistic touch.
+  // tinkerTitle stays outlined and keeps its per-letter flicker, no
+  // tilt/bump off the baseline (that read as a warped, wavy line
+  // rather than a stylistic touch). exploreTitle is now a full
+  // sentence rendered as a plain paragraph, so it skips jitterTitle
+  // entirely -- no per-letter spans, no flicker, just plain text.
   jitterTitle(document.getElementById('tinkerTitle'), {tilt:false});
-  jitterTitle(document.getElementById('exploreTitle'), {tilt:false});
 
   measureAndLayout();
   if (document.fonts && document.fonts.ready) {
