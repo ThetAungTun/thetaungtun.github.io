@@ -458,15 +458,22 @@
     border-radius:0;
     margin:0 auto;
   }
-  /* the whole stage is the click target (see stageProject.addEventListener
-     below), so the hover state is driven off the stage, not the frame
-     alone — hovering the title/meta under the image also triggers it. */
-  .stage#stageProject:hover .project-frame{
+  /* Bound to the frame itself, not the whole stage: .stage is
+     position:absolute;inset:0 (the full floor), so ":hover" on it
+     stayed true anywhere on the blue background too and only cleared
+     on leaving the entire screen -- confirmed via bounding-box checks
+     that it never scaled back down while the cursor was still
+     anywhere on the floor. .project-frame is a flex child of a
+     column flex .stage with align-items:center, so it already hugs
+     the image's own rendered size -- this scopes the hover to just
+     the visible picture, which both grows and settles back down
+     correctly now. */
+  .project-frame:hover{
     transform:scale(1.05);
   }
   @media (prefers-reduced-motion: reduce){
     .stage .project-frame{ transition:none; }
-    .stage#stageProject:hover .project-frame{ transform:none; }
+    .project-frame:hover{ transform:none; }
   }
   .stage .project-plate{
     max-width:min(80vw,680px);
