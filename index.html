@@ -94,6 +94,20 @@
     transition:opacity .15s ease;
   }
   #floorTooltip.show{ opacity:1; }
+  /* always-on current-floor name, sitting in normal flow right under
+     the dial (not floating/absolute like floorTooltip, which only
+     appears on hover/focus and only for the dot being hovered) --
+     this is what makes "0 1 2 3" readable as Home/About/Projects/
+     Contact without having to hover or guess, including on touch. */
+  #floorLabel{
+    margin-top:2px;
+    text-align:center;
+    font-size:11px;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    color:var(--off-white);
+    opacity:0.85;
+  }
   #floor-indicator .dial-hit,
   #floor-indicator .dial-num{
     transform-box:fill-box;
@@ -512,10 +526,25 @@
     gap:10px;
     text-align:center;
     pointer-events:auto;
+    /* the row below can run wider than a narrow phone viewport once
+       all four links + separators are in it -- without this padding
+       and box-sizing, a wrapped/clipped row would still touch the
+       very edge of the screen. */
+    padding:0 20px;
+    box-sizing:border-box;
+    width:100%;
   }
   .contact-footer .footer-links{
     display:flex;
     align-items:center;
+    justify-content:center;
+    /* wrap instead of overflow: at narrow widths this was running past
+       the edge of the viewport and getting clipped on both sides
+       (centered content inside a non-scrolling page), truncating
+       "Email" and "Resume" mid-word instead of just moving "Behance"
+       and "Resume" to a second line. */
+    flex-wrap:wrap;
+    row-gap:8px;
     gap:14px;
     font-size:clamp(12px,1.4vw,15px);
     letter-spacing:0.5px;
@@ -1084,6 +1113,14 @@
     <!-- small circular pivot, stays fixed at the exact center -->
     <circle cx="110" cy="72" r="5" fill="var(--off-white)"/>
   </svg>
+  <!-- the dial's four numbers answer "which floor am I on", but not
+       "what is floor 2" -- that used to only show up in floorTooltip,
+       which is hover/focus-only and so invisible on first look and on
+       touch devices entirely. This is the same floor name, always on
+       screen, updated by render() alongside the dial itself; the real
+       accessible name for each floor still lives on its own dial-hit
+       button, so this is decorative. -->
+  <div id="floorLabel" aria-hidden="true">Home</div>
   <div id="floorTooltip" aria-hidden="true"></div>
 </div>
 
@@ -1575,6 +1612,8 @@
 
   const soundToggle = document.getElementById('soundToggle');
   const floorIndicator = document.getElementById('floor-indicator');
+  const floorLabel = document.getElementById('floorLabel');
+  const FLOOR_LABELS = ['Home', 'About', 'Projects', 'Contact'];
   const needleGroup = document.getElementById('needleGroup');
   const dialNums = [
     document.getElementById('numFloor0'),
@@ -2064,6 +2103,9 @@
     for (let i = 0; i < dialNums.length; i++) {
       dialNums[i].style.opacity = i === targetFloor ? 1 : 0.2;
     }
+    if (floorLabel && floorLabel.textContent !== FLOOR_LABELS[targetFloor]) {
+      floorLabel.textContent = FLOOR_LABELS[targetFloor];
+    }
 
     // Driven directly off the SAME `eased` value that moves the door
     // panels themselves — not a separate follow-up easing — so the
@@ -2209,12 +2251,15 @@
     if (dialNums[i]) dialNums[i].classList.toggle('pressed', isPressed);
   }
 
-  // One shared tooltip, repositioned/relabeled per dot — "what does 2
-  // mean" answered on hover or keyboard focus, without a click or a
-  // guess. Positions are the same cx/cy each circle already uses in
-  // the SVG's 220x150 viewBox, just expressed as percentages so they
-  // land correctly whatever size the dial is actually rendered at.
-  const FLOOR_LABELS = ['Home', 'About', 'Projects', 'Contact'];
+  // One shared tooltip, repositioned/relabeled per dot — still useful
+  // on hover/focus as a per-dot callout even now that floorLabel (see
+  // above) keeps the CURRENT floor's name always on screen; this is
+  // for naming whichever floor the pointer/focus is actually on,
+  // which may not be the current one. Positions are the same cx/cy
+  // each circle already uses in the SVG's 220x150 viewBox, just
+  // expressed as percentages so they land correctly whatever size the
+  // dial is actually rendered at. FLOOR_LABELS itself is declared up
+  // near floorLabel, shared by both.
   const DIAL_POS = [
     { left: 55    / 220 * 100, top: 72   / 96 * 100 },
     { left: 82.5  / 220 * 100, top: 24.4 / 96 * 100 },
