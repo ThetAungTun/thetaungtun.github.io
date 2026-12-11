@@ -434,11 +434,12 @@
   .stage .project-frame{
     margin:96px auto 14px;
     max-width:min(92vw,1280px);
-    /* NOT overflow:hidden: this box hugs the image exactly (no fixed
-       size of its own), so clipping here clipped the hover scale back
-       down to the original size before it was ever visible -- the
-       image growing a few px past its own edges on hover is the
-       point, and there's margin on every side for it to grow into. */
+    /* clips the image's hover zoom to this box's own edges, so the
+       zoom reads as "the picture gets closer" rather than the frame
+       itself growing into the blue background around it -- the title
+       below never moves either way, since transform never affects
+       layout, but this keeps the image visually inside its frame too. */
+    overflow:hidden;
   }
   .stage .project-shot{
     display:block;
@@ -455,13 +456,13 @@
     object-fit:contain;
     border-radius:0;
     margin:0 auto;
-    transition:transform 0.35s cubic-bezier(0.22,1,0.36,1);
+    transition:transform 400ms ease-in-out;
   }
   /* the whole stage is the click target (see stageProject.addEventListener
      below), so the hover state is driven off the stage, not the image
      alone — hovering the title/meta under the image also triggers it. */
   .stage#stageProject:hover .project-shot{
-    transform:scale(1.045);
+    transform:scale(1.05);
   }
   @media (prefers-reduced-motion: reduce){
     .stage .project-shot{ transition:none; }
