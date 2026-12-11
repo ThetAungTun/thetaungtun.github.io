@@ -434,9 +434,11 @@
   .stage .project-frame{
     margin:96px auto 14px;
     max-width:min(92vw,1280px);
-    /* the shot below scales up on hover; clip here so it grows toward
-       the viewer without pushing the title/meta text under it down. */
-    overflow:hidden;
+    /* NOT overflow:hidden: this box hugs the image exactly (no fixed
+       size of its own), so clipping here clipped the hover scale back
+       down to the original size before it was ever visible -- the
+       image growing a few px past its own edges on hover is the
+       point, and there's margin on every side for it to grow into. */
   }
   .stage .project-shot{
     display:block;
