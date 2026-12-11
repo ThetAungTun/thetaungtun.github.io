@@ -434,6 +434,9 @@
   .stage .project-frame{
     margin:96px auto 14px;
     max-width:min(92vw,1280px);
+    /* the shot below scales up on hover; clip here so it grows toward
+       the viewer without pushing the title/meta text under it down. */
+    overflow:hidden;
   }
   .stage .project-shot{
     display:block;
@@ -450,6 +453,17 @@
     object-fit:contain;
     border-radius:0;
     margin:0 auto;
+    transition:transform 0.35s cubic-bezier(0.22,1,0.36,1);
+  }
+  /* the whole stage is the click target (see stageProject.addEventListener
+     below), so the hover state is driven off the stage, not the image
+     alone — hovering the title/meta under the image also triggers it. */
+  .stage#stageProject:hover .project-shot{
+    transform:scale(1.045);
+  }
+  @media (prefers-reduced-motion: reduce){
+    .stage .project-shot{ transition:none; }
+    .stage#stageProject:hover .project-shot{ transform:none; }
   }
   .stage .project-plate{
     max-width:min(80vw,680px);
