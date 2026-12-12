@@ -18,14 +18,14 @@
     --bevel-color-tb:#021F5B;
     --ink:#E3E8FF;
     --dim:rgba(255,255,255,0.55);
-    /* Dedicated color for the subtitle directly under each floor's main
-       heading (tinker-title/exp-sub/project-meta/contact-sub) -- a bit
-       higher contrast than --dim (0.72 vs 0.55 alpha) so it reads as
-       part of the heading's own typographic group rather than fading
-       to the same dimness as unrelated secondary text (the --dim lead-in
-       lines, footer links, scroll cue, etc., which are intentionally
-       left alone). */
-    --subtitle:rgba(255,255,255,0.72);
+    /* Dedicated color for the subtitle/lead-in text directly attached to
+       each floor's main heading (.lead, .tinker-title, .exp-sub,
+       .project-meta, .contact-sub) -- higher contrast than --dim (now
+       0.82, up from an earlier 0.72 pass) so it reads as part of the
+       heading's own typographic group rather than fading to the same
+       dimness as unrelated secondary text (the footer links, scroll
+       cue, enter hint, etc., which keep using --dim/their own color). */
+    --subtitle:rgba(255,255,255,0.82);
     --ghost:rgba(255,255,255,0.075);
     --accent:#f5c518;
   }
@@ -367,9 +367,16 @@
     padding-top:70px;
   }
   .stage .lead{
-    font-size:clamp(15px,1.8vw,20px);
-    color:var(--dim);
-    margin-bottom:14px;
+    /* size +~17% (15-20 -> 18-23) and switched from --dim to the
+       brighter --subtitle, same treatment as the caption below each
+       heading -- so the lead-in line ("Currently pursuing a", "Hi, i
+       am"...) and its heading read as one connected group instead of
+       the lead fading into unrelated dim text elsewhere on the page.
+       margin-bottom tightened to match, pulling it closer to the
+       heading it introduces. */
+    font-size:clamp(18px,2.1vw,23px);
+    color:var(--subtitle);
+    margin-bottom:8px;
   }
   /* Each .stage centers as a single flex block, so a floor with a
      caption line under its heading (role-title/exp-years) and one
@@ -434,7 +441,8 @@
        the gap between them (and .caption-gap-fix's compensation,
        which depends on that gap staying the same) is unaffected. */
     margin-top:8px;
-    font-size:clamp(14px,2vw,19px);
+    /* size +~17% (14-19 -> 16-22) */
+    font-size:clamp(16px,2.3vw,22px);
     color:var(--subtitle);
     letter-spacing:1px;
     max-width:80vw;
@@ -460,7 +468,8 @@
     margin-top:10px;
     font-family:'Helvetica Neue', Helvetica, Arial, sans-serif;
     font-weight:400;
-    font-size:clamp(16px,2.4vw,24px);
+    /* size +~17% (16-24 -> 19-28) */
+    font-size:clamp(19px,2.8vw,28px);
     line-height:1.3;
     max-width:94vw;
     letter-spacing:0.3px;
@@ -501,13 +510,17 @@
   .stage .project-shot{
     display:block;
     max-width:100%;
-    /* Reserve enough space below the image for the title AND the new
+    /* Reserve enough space below the image for the title AND the
        category/year line, with real breathing room left over at the
        bottom of the viewport — not just enough to fit, which is what
        left "Fusion" sitting flush against the bottom edge on shorter
-       laptop screens. Raised the reserve from 360 to 400 and dropped
-       the ceiling slightly to 600 to make room for the added line. */
-    max-height:clamp(220px, calc(100vh - 400px), 600px);
+       laptop screens.
+       All three numbers raised ~12% from the previous pass (220/400/600
+       -> 245/360/670) to make the image noticeably larger while keeping
+       the same responsive clamp: still bounded by the viewport on short
+       screens (245px floor) and by a fixed ceiling on tall ones (670px),
+       so it can't overflow its section at any size. */
+    max-height:clamp(245px, calc(100vh - 360px), 670px);
     width:auto;
     height:auto;
     object-fit:contain;
@@ -553,7 +566,8 @@
        cross-floor heading-alignment system (#stageProject anchors from
        the top, see comment above), so no gap-fix math to preserve here. */
     margin-top:6px;
-    font-size:clamp(12px,1.6vw,15px);
+    /* size +~17% (12-15 -> 14-18) */
+    font-size:clamp(14px,1.9vw,18px);
     letter-spacing:2px;
     text-transform:uppercase;
     color:var(--subtitle);
@@ -585,7 +599,8 @@
        above -- see exp-sub's comment for why the relative gap (and
        .caption-gap-fix's compensation) is unaffected. */
     margin-top:8px;
-    font-size:clamp(14px,2vw,19px);
+    /* size +~17% (14-19 -> 16-22) */
+    font-size:clamp(16px,2.3vw,22px);
     color:var(--subtitle);
     letter-spacing:1px;
     max-width:80vw;
@@ -792,7 +807,11 @@
     transform:translateX(-50%);
     font-size:12px;
     letter-spacing:3px;
-    color:var(--dim);
+    /* bumped from --dim to --subtitle for more contrast/visibility --
+       position, size and the pulse animation below are all unchanged,
+       and it's still well under the GOING UP heading's own full --ink
+       brightness so it doesn't compete with it. */
+    color:var(--subtitle);
     text-transform:uppercase;
     white-space:nowrap;
     animation:enterHintPulse 1.8s ease-in-out infinite;
