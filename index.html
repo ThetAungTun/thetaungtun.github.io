@@ -12,22 +12,9 @@
   :root{
     --outer:#071a42;      /* dark navy canvas */
     --card:#0b2a6b;       /* lighter navy "frame" */
-    /* Architectural bevel palette, same --card hue (221°) throughout
-       so every edge reads as one family of surfaces, not four
-       unrelated colors:
-       - side bevels: brighter than --card (L 38% vs card's 23%) but
-         much less saturated (S 45% vs card's 81%) -- a muted steel
-         blue instead of the old vivid, highly-saturated #0040C1.
-       - top/bottom bevels: darker than --card (L 17%/8%) so they
-         recede rather than frame the card.
-       Each pair (hi/lo) is a highlight/shadow end for a gradient
-       across the bevel's own thickness, not a flat fill -- the
-       "angled" look that reads as a chamfered edge catching light
-       from the card's side, rather than a straight painted strip. */
-    --card-edge-hi:#4A69A0;
-    --card-edge-lo:#27406E;
-    --tb-edge-hi:#122145;
-    --tb-edge-lo:#070F22;
+    /* All four bevels (sides + top/bottom) share one flat color --
+       no gradient, no highlight/shadow -- per explicit request. */
+    --bevel-color:#021F5B;
     --ink:#E3E8FF;
     --dim:rgba(255,255,255,0.55);
     --ghost:rgba(255,255,255,0.075);
@@ -252,13 +239,7 @@
      verified by solving the clip-path polygons directly: a point near
      either wall of a corner square lands inside exactly one bar's
      fill, never both, never neither.
-     Each bar is a gradient, not a flat fill, highlight at the end
-     nearer the lit card fading to shadow at the end nearer the dark
-     exterior -- the "angled"/chamfered look, like the surface is
-     sloped rather than painted flat. Side bars use --card-edge-hi/lo
-     (brighter, less saturated than --card); top/bottom use
-     --tb-edge-hi/lo (darker than --card, so they recede rather than
-     frame it).
+     Every bar is the same flat --bevel-color, no gradient/shading.
      All four bars ride along with #card's current (JS-animated)
      width/position automatically -- no extra JS -- so the same
      treatment holds on every floor and through the whole
@@ -270,11 +251,11 @@
     top:calc(var(--bevel-w) * -1);
     bottom:calc(var(--bevel-w) * -1);
     width:var(--bevel-w);
+    background:var(--bevel-color);
     pointer-events:none;
   }
   #card::before{
     left:calc(var(--bevel-w) * -1);
-    background:linear-gradient(to right, var(--card-edge-lo), var(--card-edge-hi));
     clip-path:polygon(
       0 0,
       0 100%,
@@ -284,7 +265,6 @@
   }
   #card::after{
     right:calc(var(--bevel-w) * -1);
-    background:linear-gradient(to right, var(--card-edge-hi), var(--card-edge-lo));
     clip-path:polygon(
       var(--bevel-w) 0,
       var(--bevel-w) 100%,
@@ -297,11 +277,11 @@
     left:calc(var(--bevel-w) * -1);
     right:calc(var(--bevel-w) * -1);
     height:var(--bevel-w);
+    background:var(--bevel-color);
     pointer-events:none;
   }
   .bevel-tb.top{
     top:calc(var(--bevel-w) * -1);
-    background:linear-gradient(to bottom, var(--tb-edge-lo), var(--tb-edge-hi));
     clip-path:polygon(
       0 0,
       100% 0,
@@ -311,7 +291,6 @@
   }
   .bevel-tb.bottom{
     bottom:calc(var(--bevel-w) * -1);
-    background:linear-gradient(to bottom, var(--tb-edge-hi), var(--tb-edge-lo));
     clip-path:polygon(
       0 var(--bevel-w),
       100% var(--bevel-w),
