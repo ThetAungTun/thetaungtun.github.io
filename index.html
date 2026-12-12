@@ -146,10 +146,12 @@
      the sound icon, just on the opposite side. */
   #siteLogo{
     position:fixed;
-    top:24px;
-    /* moved in from the edge (was 24px), matching #soundToggle's own
+    /* moved down from 24px, matching #soundToggle's own top offset
+       below so the two stay mirrored/aligned. */
+    top:40px;
+    /* moved in from the edge (was 36px), matching #soundToggle's own
        right offset below so the two stay mirrored/aligned. */
-    left:36px;
+    left:40px;
     z-index:60;
     height:40px;
     display:flex;
@@ -163,10 +165,12 @@
   }
   #soundToggle{
     position:fixed;
-    top:24px;
-    /* moved in from the edge (was 24px), matching #siteLogo's own
+    /* moved down from 24px, matching #siteLogo's own top offset
+       above so the two stay mirrored/aligned. */
+    top:40px;
+    /* moved in from the edge (was 36px), matching #siteLogo's own
        left offset above so the two stay mirrored/aligned. */
-    right:36px;
+    right:40px;
     z-index:60;
     width:40px;
     height:40px;
