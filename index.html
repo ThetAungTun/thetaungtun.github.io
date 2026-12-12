@@ -12,7 +12,8 @@
   :root{
     --outer:#071a42;      /* dark navy canvas */
     --card:#0b2a6b;       /* lighter navy "frame" */
-    --card-edge:#0040C1;  /* for the doorway's beveled side edges */
+    --card-edge:#0040C1;     /* for the doorway's beveled side edges */
+    --card-edge-tb:#021F5B;  /* testing: new top/bottom bevel bars, a separate darker blue to compare against the side color above */
     --ink:#E3E8FF;
     --dim:rgba(255,255,255,0.55);
     --ghost:rgba(255,255,255,0.075);
@@ -188,7 +189,15 @@
      HELLO halves, so it grows in exact lock-step with the door motion */
   #card{
     position:fixed;
-    top:0; bottom:0;
+    /* was top:0;bottom:0 (full viewport height) -- inset by the bevel
+       width on both ends instead, which is what frees up the two
+       thin strips above and below for .bevel-tb (new top/bottom bevel
+       bars, testing to match the side bevels) to actually occupy.
+       Nothing else depends on #card touching the viewport edges: the
+       doors (.doorClip) are separate fixed, full-height elements that
+       cover this regardless, and every floor's own content lives in
+       its own fixed/absolute layer above both. */
+    top:var(--bevel-w); bottom:var(--bevel-w);
     left:50%;
     width:0px;
     transform:translateX(-50%);
@@ -254,6 +263,47 @@
       var(--bevel-cut-h) 100%,
       0 calc(100% - 29px),
       0 29px
+    );
+  }
+  /* TESTING: top/bottom bevel bars, same idea as the side ones above
+     but rotated 90 degrees -- real child elements of #card (not
+     pseudo-elements; #card already uses both of its two), so they
+     ride along with #card's current (JS-animated) width automatically
+     via left/right:-bevel-w, same as the side bevels ride along with
+     its height. Each one's outer edge (the one touching the dark page,
+     not the card) stays a straight full-width line; the inner edge
+     (touching the card) gets the same small diagonal notch near each
+     end that the side bevels already have near their own top/bottom --
+     so at all four corners the notches line up into a mitered-looking
+     join instead of a plain right angle. */
+  .bevel-tb{
+    position:absolute;
+    left:calc(var(--bevel-w) * -1);
+    right:calc(var(--bevel-w) * -1);
+    height:var(--bevel-w);
+    background:var(--card-edge-tb);
+    pointer-events:none;
+  }
+  .bevel-tb.top{
+    top:calc(var(--bevel-w) * -1);
+    clip-path:polygon(
+      0 0,
+      0 calc(var(--bevel-w) - var(--bevel-cut-h)),
+      29px var(--bevel-w),
+      calc(100% - 29px) var(--bevel-w),
+      100% calc(var(--bevel-w) - var(--bevel-cut-h)),
+      100% 0
+    );
+  }
+  .bevel-tb.bottom{
+    bottom:calc(var(--bevel-w) * -1);
+    clip-path:polygon(
+      0 var(--bevel-w),
+      0 var(--bevel-cut-h),
+      29px 0,
+      calc(100% - 29px) 0,
+      100% var(--bevel-cut-h),
+      100% var(--bevel-w)
     );
   }
 
@@ -1171,7 +1221,10 @@
 
 <div id="outer"></div>
 
-<div id="card"></div>
+<div id="card">
+  <div class="bevel-tb top"></div>
+  <div class="bevel-tb bottom"></div>
+</div>
 
 <div class="doorClip left" id="doorLeft">
   <div class="doorText anton" id="doorTextLeft">HELLO</div>
