@@ -191,18 +191,13 @@
      HELLO halves, so it grows in exact lock-step with the door motion */
   #card{
     position:fixed;
-    /* Inset top/bottom by the bevel width -- the only way to leave
-       room for the top/bottom bevels (.bevel-tb) to actually occupy;
-       with #card touching the true viewport edges there is nowhere
-       left for them to be visible at all. bevel-w is a thin clamp
-       (10-16px), so this costs a few px of height, not a visibly
-       smaller elevator interior. Nothing else depends on #card
-       touching the viewport edges: the doors (.doorClip) are separate
-       fixed, full-height elements that cover this regardless, and
-       every floor's own content lives in its own fixed/absolute layer
-       above both -- so this doesn't touch layout, typography, content
-       positioning, the nav dial, or any animation. */
-    top:var(--bevel-w); bottom:var(--bevel-w);
+    /* Top/bottom bevels (.bevel-tb) are dormant (display:none, below)
+       per explicit request -- removed visually but kept in the code
+       in case they're wanted again. #card touches the viewport edges
+       again since nothing needs the inset room without them. To
+       re-enable: restore `top:var(--bevel-w); bottom:var(--bevel-w);`
+       here and remove the display:none on .bevel-tb. */
+    top:0; bottom:0;
     left:50%;
     width:0px;
     transform:translateX(-50%);
@@ -281,6 +276,10 @@
     height:var(--bevel-w);
     background:var(--bevel-color-tb);
     pointer-events:none;
+    /* Dormant per explicit request -- removed visually, kept in the
+       code in case it's wanted again. See the matching comment on
+       #card for what to undo to re-enable. */
+    display:none;
   }
   .bevel-tb.top{
     top:calc(var(--bevel-w) * -1);
