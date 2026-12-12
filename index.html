@@ -189,15 +189,16 @@
      HELLO halves, so it grows in exact lock-step with the door motion */
   #card{
     position:fixed;
-    /* was top:0;bottom:0 (full viewport height) -- inset by the bevel
-       width on both ends instead, which is what frees up the two
-       thin strips above and below for .bevel-tb (new top/bottom bevel
-       bars, testing to match the side bevels) to actually occupy.
-       Nothing else depends on #card touching the viewport edges: the
-       doors (.doorClip) are separate fixed, full-height elements that
-       cover this regardless, and every floor's own content lives in
-       its own fixed/absolute layer above both. */
-    top:var(--bevel-w); bottom:var(--bevel-w);
+    /* Decided against the top/bottom bevel bars (see .bevel-tb below)
+       after testing them -- they don't connect to the sliding-door
+       metaphor the side bevels do, and they cost real vertical space
+       on every floor forever for an effect that mostly only shows
+       during the one-time gate-opening moment. Back to touching the
+       viewport edges top/bottom, like before that experiment. If
+       .bevel-tb ever gets re-enabled, this needs to go back to
+       top:var(--bevel-w); bottom:var(--bevel-w); too, or the frame's
+       corners won't have anywhere to overhang into. */
+    top:0; bottom:0;
     left:50%;
     width:0px;
     transform:translateX(-50%);
@@ -269,6 +270,12 @@
       0 var(--bevel-w)
     );
   }
+  /* Dormant for now -- display:none. Tested a full four-sided frame
+     (these two plus the side bevels above) and decided against it;
+     kept here, geometry intact, in case it's wanted later. To bring
+     it back: delete the display:none below AND restore #card's
+     top/bottom to var(--bevel-w) (see the comment on #card) so there's
+     actually room for these to occupy. */
   .bevel-tb{
     position:absolute;
     left:calc(var(--bevel-w) * -1);
@@ -276,6 +283,7 @@
     height:var(--bevel-w);
     background:var(--card-edge-tb);
     pointer-events:none;
+    display:none;
   }
   .bevel-tb.top{
     top:calc(var(--bevel-w) * -1);
