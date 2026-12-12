@@ -141,6 +141,23 @@
   }
 
   /* ---------- Sound toggle ---------- */
+  /* Mirrors #soundToggle below: same top offset and height, so the
+     wordmark's text sits vertically centered on the exact same row as
+     the sound icon, just on the opposite side. */
+  #siteLogo{
+    position:fixed;
+    top:24px;
+    left:24px;
+    z-index:60;
+    height:40px;
+    display:flex;
+    align-items:center;
+    font-size:20px;
+    letter-spacing:1px;
+    color:var(--ink);
+    user-select:none;
+    pointer-events:none;
+  }
   #soundToggle{
     position:fixed;
     top:24px;
@@ -1231,6 +1248,13 @@
   <div id="floorLabel" aria-hidden="true">Home</div>
   <div id="floorTooltip" aria-hidden="true"></div>
 </div>
+
+<!-- Small persistent wordmark, mirroring #soundToggle's own fixed
+     top/right corner placement on the opposite (left) side -- same
+     top offset and height so the two sit on exactly the same row.
+     Purely decorative (not a nav control), so it's aria-hidden and
+     non-interactive, same as floorLabel/floorTooltip above. -->
+<div id="siteLogo" class="anton" aria-hidden="true">THET</div>
 
 <div id="soundToggle" title="Toggle sound">
   <svg id="soundIconOn" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
