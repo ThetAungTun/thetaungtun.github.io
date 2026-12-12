@@ -542,12 +542,11 @@
        bottom of the viewport — not just enough to fit, which is what
        left "Fusion" sitting flush against the bottom edge on shorter
        laptop screens.
-       All three numbers are ~10% over the original 220/400/600 (dialed
-       back from a slightly larger ~12% pass) so the image is bigger
-       while keeping the same responsive clamp: still bounded by the
-       viewport on short screens (242px floor) and by a fixed ceiling
-       on tall ones (660px), so it can't overflow its section. */
-    max-height:clamp(242px, calc(100vh - 360px), 660px);
+       Dialed back down a bit per explicit feedback (was 242/360/660)
+       -- still bounded by the viewport on short screens (225px floor)
+       and by a fixed ceiling on tall ones (610px), so it can't
+       overflow its section. */
+    max-height:clamp(225px, calc(100vh - 380px), 610px);
     width:auto;
     height:auto;
     object-fit:contain;
