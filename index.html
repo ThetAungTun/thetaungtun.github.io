@@ -219,26 +219,34 @@
       0 0 0 var(--bevel-w) var(--card),
       0 0 80px rgba(0,0,0,0.25);
     --bevel-w:clamp(10px, 1.1vw, 16px);
-    --bevel-cut-h:min(13px, var(--bevel-w));
   }
-  /* Narrow beveled side edges on the doorway opening, like a real
-     elevator cab's door frame — a solid, slightly darker strip of
-     the same blue. The outer edge (touching the dark background)
-     stays a perfectly straight vertical line top to bottom; the
-     inner edge (touching the card) is straight too, except for a
-     short, sharp diagonal cut at the very top and bottom corners
-     only (~29px tall, ~13px wide) — not a gradual taper along the
-     whole height. Both are pseudo-elements of #card itself, so
-     their position and width ride along with it automatically
-     through the whole open/close animation — no extra JS, nothing
-     to keep in sync by hand. No ceiling, no floor, no outlines, no
-     gradients or shadows: just the two flat side edges. */
+  /* Beveled frame all the way around the doorway opening, like a real
+     elevator cab's door frame -- four bars (left/right as #card's own
+     pseudo-elements, top/bottom as real .bevel-tb children, since
+     #card only has two pseudo-element slots and both are taken), each
+     a classic picture-frame miter: the outer edge (touching the dark
+     page) runs the bar's full length corner-to-corner; the inner edge
+     (touching the card) is the same length minus bevel-w at each end,
+     joined to the outer edge by a 45-degree diagonal cut exactly
+     bevel-w deep. Every bar overhangs bevel-w past BOTH of its own
+     ends (left/right bars now overhang top and bottom too, not just
+     top:0;bottom:0 as before) so each pair of adjacent bars'
+     45-degree cuts fall on the exact same corner-to-corner diagonal
+     line and tile the corner square with no gap and no overlap --
+     verified by solving the two bars' clip-path polygons directly:
+     plugging in a point near one wall of the corner square lands
+     inside exactly one bar's fill, never both, never neither. (An
+     earlier version mixed a short fixed-depth notch sized for a
+     lone vertical strip with this miter's equal-legs approach; they
+     don't share a diagonal, which is what left a visible gap at
+     every corner.) All four bars ride along with #card's current
+     (JS-animated) width/position automatically, no extra JS. */
   #card::before,
   #card::after{
     content:"";
     position:absolute;
-    top:0;
-    bottom:0;
+    top:calc(var(--bevel-w) * -1);
+    bottom:calc(var(--bevel-w) * -1);
     width:var(--bevel-w);
     background:var(--card-edge);
     pointer-events:none;
@@ -247,35 +255,20 @@
     left:calc(var(--bevel-w) * -1);
     clip-path:polygon(
       0 0,
-      calc(var(--bevel-w) - var(--bevel-cut-h)) 0,
-      var(--bevel-w) 29px,
-      var(--bevel-w) calc(100% - 29px),
-      calc(var(--bevel-w) - var(--bevel-cut-h)) 100%,
-      0 100%
+      0 100%,
+      var(--bevel-w) calc(100% - var(--bevel-w)),
+      var(--bevel-w) var(--bevel-w)
     );
   }
   #card::after{
     right:calc(var(--bevel-w) * -1);
     clip-path:polygon(
-      var(--bevel-cut-h) 0,
       var(--bevel-w) 0,
       var(--bevel-w) 100%,
-      var(--bevel-cut-h) 100%,
-      0 calc(100% - 29px),
-      0 29px
+      0 calc(100% - var(--bevel-w)),
+      0 var(--bevel-w)
     );
   }
-  /* TESTING: top/bottom bevel bars, same idea as the side ones above
-     but rotated 90 degrees -- real child elements of #card (not
-     pseudo-elements; #card already uses both of its two), so they
-     ride along with #card's current (JS-animated) width automatically
-     via left/right:-bevel-w, same as the side bevels ride along with
-     its height. Each one's outer edge (the one touching the dark page,
-     not the card) stays a straight full-width line; the inner edge
-     (touching the card) gets the same small diagonal notch near each
-     end that the side bevels already have near their own top/bottom --
-     so at all four corners the notches line up into a mitered-looking
-     join instead of a plain right angle. */
   .bevel-tb{
     position:absolute;
     left:calc(var(--bevel-w) * -1);
@@ -288,22 +281,18 @@
     top:calc(var(--bevel-w) * -1);
     clip-path:polygon(
       0 0,
-      0 calc(var(--bevel-w) - var(--bevel-cut-h)),
-      29px var(--bevel-w),
-      calc(100% - 29px) var(--bevel-w),
-      100% calc(var(--bevel-w) - var(--bevel-cut-h)),
-      100% 0
+      100% 0,
+      calc(100% - var(--bevel-w)) var(--bevel-w),
+      var(--bevel-w) var(--bevel-w)
     );
   }
   .bevel-tb.bottom{
     bottom:calc(var(--bevel-w) * -1);
     clip-path:polygon(
       0 var(--bevel-w),
-      0 var(--bevel-cut-h),
-      29px 0,
-      calc(100% - 29px) 0,
-      100% var(--bevel-cut-h),
-      100% var(--bevel-w)
+      100% var(--bevel-w),
+      calc(100% - var(--bevel-w)) 0,
+      var(--bevel-w) 0
     );
   }
 
