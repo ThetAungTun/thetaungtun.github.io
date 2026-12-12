@@ -1294,9 +1294,9 @@
        so a floor's content can never scroll internally, but it CAN
        swap to a second full screen in place like floor 0 does. -->
   <div class="stage" id="stageExperience">
-    <div class="lead">Currently pursuing a</div>
-    <div class="exp-years anton">Master's<br>Degree</div>
-    <div class="exp-sub">in Interaction Design</div>
+    <div class="lead">Currently pursuing a Master's in</div>
+    <div class="exp-years anton">Interaction<br>Design</div>
+    <div class="exp-sub">Harbour.Space @ UTCC, Bangkok</div>
     <!-- exp-sub is the same short single-line caption style as
          contact-sub, not the tinker-title caption the shared
          heading-alignment math (see .lead comment near .stage above
@@ -2047,9 +2047,9 @@
 
     // same in-place crossfade, mirrored for the ABOUT floor's own hold
     // phase (progress 4->5, see the cycle chart above stageName/stageRole
-    // below) -- "Currently pursuing a Master's Degree" swaps to the
-    // "Human & Meaningful" philosophy line mid-scroll, same as floor 0's
-    // THET -> UX/UI DESIGNER swap.
+    // below) -- "Currently pursuing a Master's in Interaction Design"
+    // swaps to the "Human & Meaningful" philosophy line mid-scroll,
+    // same as floor 0's THET -> UX/UI DESIGNER swap.
     const swapProgress2 = clamp(progress - 4, 0, 1);
     const swapEased2 = swapProgress2 * swapProgress2 * (3 - 2 * swapProgress2);
 
