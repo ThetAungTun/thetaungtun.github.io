@@ -12,8 +12,22 @@
   :root{
     --outer:#071a42;      /* dark navy canvas */
     --card:#0b2a6b;       /* lighter navy "frame" */
-    --card-edge:#0040C1;     /* for the doorway's beveled side edges */
-    --card-edge-tb:#021F5B;  /* testing: new top/bottom bevel bars, a separate darker blue to compare against the side color above */
+    /* Architectural bevel palette, same --card hue (221°) throughout
+       so every edge reads as one family of surfaces, not four
+       unrelated colors:
+       - side bevels: brighter than --card (L 38% vs card's 23%) but
+         much less saturated (S 45% vs card's 81%) -- a muted steel
+         blue instead of the old vivid, highly-saturated #0040C1.
+       - top/bottom bevels: darker than --card (L 17%/8%) so they
+         recede rather than frame the card.
+       Each pair (hi/lo) is a highlight/shadow end for a gradient
+       across the bevel's own thickness, not a flat fill -- the
+       "angled" look that reads as a chamfered edge catching light
+       from the card's side, rather than a straight painted strip. */
+    --card-edge-hi:#4A69A0;
+    --card-edge-lo:#27406E;
+    --tb-edge-hi:#122145;
+    --tb-edge-lo:#070F22;
     --ink:#E3E8FF;
     --dim:rgba(255,255,255,0.55);
     --ghost:rgba(255,255,255,0.075);
@@ -189,16 +203,18 @@
      HELLO halves, so it grows in exact lock-step with the door motion */
   #card{
     position:fixed;
-    /* Decided against the top/bottom bevel bars (see .bevel-tb below)
-       after testing them -- they don't connect to the sliding-door
-       metaphor the side bevels do, and they cost real vertical space
-       on every floor forever for an effect that mostly only shows
-       during the one-time gate-opening moment. Back to touching the
-       viewport edges top/bottom, like before that experiment. If
-       .bevel-tb ever gets re-enabled, this needs to go back to
-       top:var(--bevel-w); bottom:var(--bevel-w); too, or the frame's
-       corners won't have anywhere to overhang into. */
-    top:0; bottom:0;
+    /* Inset top/bottom by the bevel width -- the only way to leave
+       room for the top/bottom bevels (.bevel-tb) to actually occupy;
+       with #card touching the true viewport edges there is nowhere
+       left for them to be visible at all. bevel-w is a thin clamp
+       (10-16px), so this costs a few px of height, not a visibly
+       smaller elevator interior. Nothing else depends on #card
+       touching the viewport edges: the doors (.doorClip) are separate
+       fixed, full-height elements that cover this regardless, and
+       every floor's own content lives in its own fixed/absolute layer
+       above both -- so this doesn't touch layout, typography, content
+       positioning, the nav dial, or any animation. */
+    top:var(--bevel-w); bottom:var(--bevel-w);
     left:50%;
     width:0px;
     transform:translateX(-50%);
@@ -221,27 +237,32 @@
       0 0 80px rgba(0,0,0,0.25);
     --bevel-w:clamp(10px, 1.1vw, 16px);
   }
-  /* Beveled frame all the way around the doorway opening, like a real
-     elevator cab's door frame -- four bars (left/right as #card's own
-     pseudo-elements, top/bottom as real .bevel-tb children, since
-     #card only has two pseudo-element slots and both are taken), each
-     a classic picture-frame miter: the outer edge (touching the dark
-     page) runs the bar's full length corner-to-corner; the inner edge
-     (touching the card) is the same length minus bevel-w at each end,
-     joined to the outer edge by a 45-degree diagonal cut exactly
-     bevel-w deep. Every bar overhangs bevel-w past BOTH of its own
-     ends (left/right bars now overhang top and bottom too, not just
-     top:0;bottom:0 as before) so each pair of adjacent bars'
+  /* Architectural beveled frame around the doorway opening, like a
+     real elevator cab's chamfered door trim -- four bars (left/right
+     as #card's own pseudo-elements, top/bottom as real .bevel-tb
+     children, since #card only has two pseudo-element slots and both
+     are taken), each a classic picture-frame miter: the outer edge
+     (touching the dark page) runs the bar's full length
+     corner-to-corner; the inner edge (touching the card) is the same
+     length minus bevel-w at each end, joined to the outer edge by a
+     45-degree diagonal cut exactly bevel-w deep. Every bar overhangs
+     bevel-w past BOTH of its own ends, so each pair of adjacent bars'
      45-degree cuts fall on the exact same corner-to-corner diagonal
-     line and tile the corner square with no gap and no overlap --
-     verified by solving the two bars' clip-path polygons directly:
-     plugging in a point near one wall of the corner square lands
-     inside exactly one bar's fill, never both, never neither. (An
-     earlier version mixed a short fixed-depth notch sized for a
-     lone vertical strip with this miter's equal-legs approach; they
-     don't share a diagonal, which is what left a visible gap at
-     every corner.) All four bars ride along with #card's current
-     (JS-animated) width/position automatically, no extra JS. */
+     and tile the corner square with no gap, no overlap, no outline --
+     verified by solving the clip-path polygons directly: a point near
+     either wall of a corner square lands inside exactly one bar's
+     fill, never both, never neither.
+     Each bar is a gradient, not a flat fill, highlight at the end
+     nearer the lit card fading to shadow at the end nearer the dark
+     exterior -- the "angled"/chamfered look, like the surface is
+     sloped rather than painted flat. Side bars use --card-edge-hi/lo
+     (brighter, less saturated than --card); top/bottom use
+     --tb-edge-hi/lo (darker than --card, so they recede rather than
+     frame it).
+     All four bars ride along with #card's current (JS-animated)
+     width/position automatically -- no extra JS -- so the same
+     treatment holds on every floor and through the whole
+     open/closing door animation without special-casing either. */
   #card::before,
   #card::after{
     content:"";
@@ -249,11 +270,11 @@
     top:calc(var(--bevel-w) * -1);
     bottom:calc(var(--bevel-w) * -1);
     width:var(--bevel-w);
-    background:var(--card-edge);
     pointer-events:none;
   }
   #card::before{
     left:calc(var(--bevel-w) * -1);
+    background:linear-gradient(to right, var(--card-edge-lo), var(--card-edge-hi));
     clip-path:polygon(
       0 0,
       0 100%,
@@ -263,6 +284,7 @@
   }
   #card::after{
     right:calc(var(--bevel-w) * -1);
+    background:linear-gradient(to right, var(--card-edge-hi), var(--card-edge-lo));
     clip-path:polygon(
       var(--bevel-w) 0,
       var(--bevel-w) 100%,
@@ -270,23 +292,16 @@
       0 var(--bevel-w)
     );
   }
-  /* Dormant for now -- display:none. Tested a full four-sided frame
-     (these two plus the side bevels above) and decided against it;
-     kept here, geometry intact, in case it's wanted later. To bring
-     it back: delete the display:none below AND restore #card's
-     top/bottom to var(--bevel-w) (see the comment on #card) so there's
-     actually room for these to occupy. */
   .bevel-tb{
     position:absolute;
     left:calc(var(--bevel-w) * -1);
     right:calc(var(--bevel-w) * -1);
     height:var(--bevel-w);
-    background:var(--card-edge-tb);
     pointer-events:none;
-    display:none;
   }
   .bevel-tb.top{
     top:calc(var(--bevel-w) * -1);
+    background:linear-gradient(to bottom, var(--tb-edge-lo), var(--tb-edge-hi));
     clip-path:polygon(
       0 0,
       100% 0,
@@ -296,6 +311,7 @@
   }
   .bevel-tb.bottom{
     bottom:calc(var(--bevel-w) * -1);
+    background:linear-gradient(to bottom, var(--tb-edge-hi), var(--tb-edge-lo));
     clip-path:polygon(
       0 var(--bevel-w),
       100% var(--bevel-w),
