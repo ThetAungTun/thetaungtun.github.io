@@ -221,23 +221,14 @@
     --bevel-w:clamp(10px, 1.1vw, 16px);
   }
   /* Architectural beveled frame around the doorway opening, like a
-     real elevator cab's chamfered door trim -- four bars (left/right
-     as #card's own pseudo-elements, top/bottom as real .bevel-tb
-     children, since #card only has two pseudo-element slots and both
-     are taken), each a classic picture-frame miter: the outer edge
-     (touching the dark page) runs the bar's full length
-     corner-to-corner; the inner edge (touching the card) is the same
-     length minus bevel-w at each end, joined to the outer edge by a
-     45-degree diagonal cut exactly bevel-w deep. Every bar overhangs
-     bevel-w past BOTH of its own ends, so each pair of adjacent bars'
-     45-degree cuts fall on the exact same corner-to-corner diagonal
-     and tile the corner square with no gap, no overlap, no outline --
-     verified by solving the clip-path polygons directly: a point near
-     either wall of a corner square lands inside exactly one bar's
-     fill, never both, never neither.
-     Sides use the flat --bevel-color-side, top/bottom use the flat
-     --bevel-color-tb -- no gradient/shading on either.
-     All four bars ride along with #card's current (JS-animated)
+     real elevator cab's chamfered door trim -- left/right bars as
+     #card's own pseudo-elements. Plain straight strips, no corner
+     cut/miter shape (that diagonal clip-path was only needed to join
+     these with the top/bottom bars, which are dormant -- see
+     .bevel-tb below -- so the plain rectangle is correct as long as
+     top/bottom stay off).
+     Side bars use the flat --bevel-color-side, no gradient/shading.
+     Both bars ride along with #card's current (JS-animated)
      width/position automatically -- no extra JS -- so the same
      treatment holds on every floor and through the whole
      open/closing door animation without special-casing either. */
@@ -245,29 +236,17 @@
   #card::after{
     content:"";
     position:absolute;
-    top:calc(var(--bevel-w) * -1);
-    bottom:calc(var(--bevel-w) * -1);
+    top:0;
+    bottom:0;
     width:var(--bevel-w);
     background:var(--bevel-color-side);
     pointer-events:none;
   }
   #card::before{
     left:calc(var(--bevel-w) * -1);
-    clip-path:polygon(
-      0 0,
-      0 100%,
-      var(--bevel-w) calc(100% - var(--bevel-w)),
-      var(--bevel-w) var(--bevel-w)
-    );
   }
   #card::after{
     right:calc(var(--bevel-w) * -1);
-    clip-path:polygon(
-      var(--bevel-w) 0,
-      var(--bevel-w) 100%,
-      0 calc(100% - var(--bevel-w)),
-      0 var(--bevel-w)
-    );
   }
   .bevel-tb{
     position:absolute;
@@ -278,7 +257,9 @@
     pointer-events:none;
     /* Dormant per explicit request -- removed visually, kept in the
        code in case it's wanted again. See the matching comment on
-       #card for what to undo to re-enable. */
+       #card for what to undo to re-enable. If this is re-enabled,
+       the side bars above will need their corner-miter clip-path
+       restored too (see git history) so the four bars join cleanly. */
     display:none;
   }
   .bevel-tb.top{
