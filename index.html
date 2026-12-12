@@ -12,9 +12,10 @@
   :root{
     --outer:#071a42;      /* dark navy canvas */
     --card:#0b2a6b;       /* lighter navy "frame" */
-    /* All four bevels (sides + top/bottom) share one flat color --
-       no gradient, no highlight/shadow -- per explicit request. */
-    --bevel-color:#021F5B;
+    /* Flat bevel colors, no gradient/shading -- per explicit request.
+       Sides and top/bottom are two different flat colors. */
+    --bevel-color-side:#04369B;
+    --bevel-color-tb:#021F5B;
     --ink:#E3E8FF;
     --dim:rgba(255,255,255,0.55);
     --ghost:rgba(255,255,255,0.075);
@@ -239,7 +240,8 @@
      verified by solving the clip-path polygons directly: a point near
      either wall of a corner square lands inside exactly one bar's
      fill, never both, never neither.
-     Every bar is the same flat --bevel-color, no gradient/shading.
+     Sides use the flat --bevel-color-side, top/bottom use the flat
+     --bevel-color-tb -- no gradient/shading on either.
      All four bars ride along with #card's current (JS-animated)
      width/position automatically -- no extra JS -- so the same
      treatment holds on every floor and through the whole
@@ -251,7 +253,7 @@
     top:calc(var(--bevel-w) * -1);
     bottom:calc(var(--bevel-w) * -1);
     width:var(--bevel-w);
-    background:var(--bevel-color);
+    background:var(--bevel-color-side);
     pointer-events:none;
   }
   #card::before{
@@ -277,7 +279,7 @@
     left:calc(var(--bevel-w) * -1);
     right:calc(var(--bevel-w) * -1);
     height:var(--bevel-w);
-    background:var(--bevel-color);
+    background:var(--bevel-color-tb);
     pointer-events:none;
   }
   .bevel-tb.top{
