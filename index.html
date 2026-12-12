@@ -2165,11 +2165,10 @@
     const targetFloor = committedFloor;
 
     // only the number for the floor we're actually on stays fully lit —
-    // every other number sits at 60% so it still reads as a clickable
-    // element rather than fading into decoration (was 0.2, too dim).
+    // every other number sits at 40%.
     // The needle itself is untouched by this.
     for (let i = 0; i < dialNums.length; i++) {
-      dialNums[i].style.opacity = i === targetFloor ? 1 : 0.6;
+      dialNums[i].style.opacity = i === targetFloor ? 1 : 0.4;
     }
     if (floorLabel && floorLabel.textContent !== FLOOR_LABELS[targetFloor]) {
       floorLabel.textContent = FLOOR_LABELS[targetFloor];
