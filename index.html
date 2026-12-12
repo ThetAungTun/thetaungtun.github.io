@@ -435,12 +435,12 @@
     max-width:94vw;
   }
   .stage .exp-sub{
-    /* tightened from 16px -- sits closer under exp-years so the two
-       read as one group instead of two separate lines; the 8px taken
-       off here is also taken off tinker-title/contact-sub below, so
-       the gap between them (and .caption-gap-fix's compensation,
-       which depends on that gap staying the same) is unaffected. */
-    margin-top:8px;
+    /* widened back up by 8px per explicit request (was tightened to 8px
+       in an earlier pass) -- the same 8px is added to tinker-title/
+       contact-sub below too, so the gap between them (and
+       .caption-gap-fix's compensation, which depends on that gap
+       staying the same) is unaffected. */
+    margin-top:16px;
     /* size +~17% (14-19 -> 16-22) */
     font-size:clamp(16px,2.3vw,22px);
     color:var(--subtitle);
@@ -462,10 +462,11 @@
        since moved there instead (see .goingUpText .ch below), and
        this caption is now a plain filled Helvetica Neue line instead
        of Anton, same reasoning as the About floor's old explore-title. */
-    /* tightened from 18px, same reasoning as exp-sub/contact-sub above
-       and below -- all three took the same 8px off so the relative
-       gap (and .caption-gap-fix's compensation) stays the same. */
-    margin-top:10px;
+    /* widened back up by 8px per explicit request, same reasoning as
+       exp-sub/contact-sub -- all three took the same 8px so the
+       relative gap (and .caption-gap-fix's compensation) stays the
+       same. */
+    margin-top:18px;
     font-family:'Helvetica Neue', Helvetica, Arial, sans-serif;
     font-weight:400;
     /* size +~17% (16-24 -> 19-28) */
@@ -515,12 +516,12 @@
        bottom of the viewport — not just enough to fit, which is what
        left "Fusion" sitting flush against the bottom edge on shorter
        laptop screens.
-       All three numbers raised ~12% from the previous pass (220/400/600
-       -> 245/360/670) to make the image noticeably larger while keeping
-       the same responsive clamp: still bounded by the viewport on short
-       screens (245px floor) and by a fixed ceiling on tall ones (670px),
-       so it can't overflow its section at any size. */
-    max-height:clamp(245px, calc(100vh - 360px), 670px);
+       All three numbers are ~10% over the original 220/400/600 (dialed
+       back from a slightly larger ~12% pass) so the image is bigger
+       while keeping the same responsive clamp: still bounded by the
+       viewport on short screens (242px floor) and by a fixed ceiling
+       on tall ones (660px), so it can't overflow its section. */
+    max-height:clamp(242px, calc(100vh - 360px), 660px);
     width:auto;
     height:auto;
     object-fit:contain;
@@ -562,10 +563,11 @@
     text-align:center;
   }
   .stage .project-meta{
-    /* tightened slightly from 8px -- this floor isn't part of the
-       cross-floor heading-alignment system (#stageProject anchors from
-       the top, see comment above), so no gap-fix math to preserve here. */
-    margin-top:6px;
+    /* widened back up a bit per explicit request -- this floor isn't
+       part of the cross-floor heading-alignment system (#stageProject
+       anchors from the top, see comment above), so no gap-fix math to
+       preserve here. */
+    margin-top:10px;
     /* size +~17% (12-15 -> 14-18) */
     font-size:clamp(14px,1.9vw,18px);
     letter-spacing:2px;
@@ -595,10 +597,11 @@
     max-width:min(74vw,660px);
   }
   .stage .contact-sub{
-    /* tightened from 16px, same 8px reduction as exp-sub/tinker-title
-       above -- see exp-sub's comment for why the relative gap (and
-       .caption-gap-fix's compensation) is unaffected. */
-    margin-top:8px;
+    /* widened back up by 8px per explicit request, same as exp-sub/
+       tinker-title above -- see exp-sub's comment for why the
+       relative gap (and .caption-gap-fix's compensation) is
+       unaffected. */
+    margin-top:16px;
     /* size +~17% (14-19 -> 16-22) */
     font-size:clamp(16px,2.3vw,22px);
     color:var(--subtitle);
