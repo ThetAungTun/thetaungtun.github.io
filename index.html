@@ -222,11 +222,13 @@
   }
   /* Architectural beveled frame around the doorway opening, like a
      real elevator cab's chamfered door trim -- left/right bars as
-     #card's own pseudo-elements. Plain straight strips, no corner
-     cut/miter shape (that diagonal clip-path was only needed to join
-     these with the top/bottom bars, which are dormant -- see
-     .bevel-tb below -- so the plain rectangle is correct as long as
-     top/bottom stay off).
+     #card's own pseudo-elements. Each has a 45-degree corner cut at
+     its top and bottom end (bevel-w deep), so the strip tapers to a
+     point just before it reaches the screen edge instead of running
+     square all the way -- the original, requested look. (This notch
+     was also used, in an earlier version, to miter with top/bottom
+     bars; those are dormant now -- see .bevel-tb below -- but the cut
+     stands on its own here too.)
      Side bars use the flat --bevel-color-side, no gradient/shading.
      Both bars ride along with #card's current (JS-animated)
      width/position automatically -- no extra JS -- so the same
@@ -244,9 +246,21 @@
   }
   #card::before{
     left:calc(var(--bevel-w) * -1);
+    clip-path:polygon(
+      0 0,
+      0 100%,
+      var(--bevel-w) calc(100% - var(--bevel-w)),
+      var(--bevel-w) var(--bevel-w)
+    );
   }
   #card::after{
     right:calc(var(--bevel-w) * -1);
+    clip-path:polygon(
+      var(--bevel-w) 0,
+      var(--bevel-w) 100%,
+      0 calc(100% - var(--bevel-w)),
+      0 var(--bevel-w)
+    );
   }
   .bevel-tb{
     position:absolute;
@@ -258,8 +272,10 @@
     /* Dormant per explicit request -- removed visually, kept in the
        code in case it's wanted again. See the matching comment on
        #card for what to undo to re-enable. If this is re-enabled,
-       the side bars above will need their corner-miter clip-path
-       restored too (see git history) so the four bars join cleanly. */
+       the side bars above will also need their top/bottom changed
+       from 0 to calc(var(--bevel-w) * -1) (overhang, see git history)
+       so their corner cuts land exactly on these bars' own cuts and
+       the four bars miter together with no gap. */
     display:none;
   }
   .bevel-tb.top{
