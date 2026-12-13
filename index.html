@@ -1086,11 +1086,12 @@
      the main site's own .contact-footer on the Contact floor, but
      laid out per Thet's own preferred reference: a charcoal band
      (reusing --pd-black, already this page's own "Charcoal Black"
-     swatch -- no new color introduced) with the name/role on the
+     swatch -- no new color introduced) with the wordmark/role on the
      left and the link list stacked vertically on the right, plus a
-     short copyright line underneath. Typography stays this page's own
-     (the inherited Helvetica Neue body font, not Anton -- the name
-     here reads as a sign-off line, not a section heading). */
+     short copyright line underneath. Per follow-up request, the name
+     is now the "THET" wordmark -- same Anton face as the site's own
+     #siteLogo -- set in --pd-brand-indigo (#5C63FF), the literal
+     brand color this case study documents, rather than plain white. */
   #projectDetail .pd-black{ background:var(--pd-black); color:var(--pd-white); }
   #projectDetail .pd-footer{
     display:flex;
@@ -1111,9 +1112,11 @@
     margin-bottom:8px;
   }
   #projectDetail .pd-footer-name{
-    font-size:clamp(26px,3vw,36px);
-    font-weight:700;
-    letter-spacing:0.2px;
+    font-family:'Anton', sans-serif;
+    font-size:clamp(28px,3.2vw,40px);
+    font-weight:400;
+    letter-spacing:1px;
+    color:var(--pd-brand-indigo);
   }
   #projectDetail .pd-footer-links-v2{
     display:flex;
@@ -1759,7 +1762,7 @@
     <div class="pd-footer-top">
       <div>
         <div class="pd-footer-eyebrow">UX / UI Designer</div>
-        <div class="pd-footer-name">Thet Aung Tun</div>
+        <div class="pd-footer-name">THET</div>
       </div>
       <div class="pd-footer-links-v2">
         <!-- placeholder — Thet to send the real LinkedIn URL -->
@@ -1769,7 +1772,7 @@
         <a href="#" id="pdLinkBehance">Behance</a>
       </div>
     </div>
-    <div class="pd-footer-copy">&copy; Thet Aung Tun</div>
+    <div class="pd-footer-copy">&copy; THET</div>
   </div>
 </div>
 
