@@ -1084,15 +1084,15 @@
   /* Closing footer band -- the page was ending right after "Key
      Learning" with no sign-off at all. A sign-off/contact block, like
      the main site's own .contact-footer on the Contact floor, but
-     laid out per Thet's own preferred reference: a charcoal band
-     (reusing --pd-black, already this page's own "Charcoal Black"
-     swatch -- no new color introduced) with the wordmark/role on the
-     left and the link list stacked vertically on the right, plus a
-     short copyright line underneath. Per follow-up request, the name
-     is now the "THET" wordmark -- same Anton face as the site's own
-     #siteLogo -- set in --pd-brand-indigo (#5C63FF), the literal
-     brand color this case study documents, rather than plain white. */
-  #projectDetail .pd-black{ background:var(--pd-black); color:var(--pd-white); }
+     laid out per Thet's own preferred reference, with the wordmark/
+     role on the left and the link list stacked vertically on the
+     right, plus a short copyright line underneath. Per follow-up
+     request, the band itself now uses --pd-brand-indigo (#5C63FF) --
+     the literal brand color this case study documents -- as its
+     background (not plain Charcoal Black), while the "THET" wordmark
+     (same Anton face as the site's own #siteLogo) and the rest of the
+     footer's text stay plain white for contrast against it. */
+  #projectDetail .pd-black{ background:var(--pd-brand-indigo); color:var(--pd-white); }
   #projectDetail .pd-footer{
     display:flex;
     flex-direction:column;
@@ -1116,7 +1116,7 @@
     font-size:clamp(28px,3.2vw,40px);
     font-weight:400;
     letter-spacing:1px;
-    color:var(--pd-brand-indigo);
+    color:var(--pd-white);
   }
   #projectDetail .pd-footer-links-v2{
     display:flex;
