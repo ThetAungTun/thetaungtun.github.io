@@ -1082,45 +1082,58 @@
   #projectDetail .pd-section-gap{ margin-bottom:var(--pd-gap-section); }
   #projectDetail .pd-section-gap:last-child{ margin-bottom:0; }
   /* Closing footer band -- the page was ending right after "Key
-     Learning" with no sign-off at all. Reuses the exact same links
-     and copyright line as the main site's own footer (.contact-footer
-     on the Contact floor) for brand consistency across the whole
-     portfolio, but built entirely out of this page's own tokens
-     (--pd-white/--pd-indigo, IBM Plex Sans, the --pd-gap-* scale)
-     rather than copying the elevator's CSS verbatim, so it reads as
-     native to this page instead of a graft from a different design
-     system. */
+     Learning" with no sign-off at all. A sign-off/contact block, like
+     the main site's own .contact-footer on the Contact floor, but
+     laid out per Thet's own preferred reference: a charcoal band
+     (reusing --pd-black, already this page's own "Charcoal Black"
+     swatch -- no new color introduced) with the name/role on the
+     left and the link list stacked vertically on the right, plus a
+     short copyright line underneath. Typography stays this page's own
+     (the inherited Helvetica Neue body font, not Anton -- the name
+     here reads as a sign-off line, not a section heading). */
+  #projectDetail .pd-black{ background:var(--pd-black); color:var(--pd-white); }
   #projectDetail .pd-footer{
-    text-align:center;
-  }
-  #projectDetail .pd-footer-links{
     display:flex;
-    align-items:center;
-    justify-content:center;
-    flex-wrap:wrap;
-    row-gap:8px;
-    gap:14px;
-    font-size:15px;
-    letter-spacing:0.5px;
-    margin-bottom:var(--pd-gap-para);
+    flex-direction:column;
+    justify-content:space-between;
+    min-height:260px;
   }
-  #projectDetail .pd-footer-links a{
+  #projectDetail .pd-footer-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    flex-wrap:wrap;
+    gap:var(--pd-gap-row);
+  }
+  #projectDetail .pd-footer-eyebrow{
+    font-size:16px;
+    opacity:0.75;
+    margin-bottom:8px;
+  }
+  #projectDetail .pd-footer-name{
+    font-size:clamp(26px,3vw,36px);
+    font-weight:700;
+    letter-spacing:0.2px;
+  }
+  #projectDetail .pd-footer-links-v2{
+    display:flex;
+    flex-direction:column;
+    align-items:flex-end;
+    gap:10px;
+    font-size:16px;
+  }
+  #projectDetail .pd-footer-links-v2 a{
     color:var(--pd-white);
     opacity:0.85;
     text-decoration:none;
     transition:opacity 0.2s ease;
   }
-  #projectDetail .pd-footer-links a:hover{ opacity:1; }
-  #projectDetail .pd-footer-dot{
-    color:var(--pd-white);
-    opacity:0.4;
-    font-size:10px;
-  }
+  #projectDetail .pd-footer-links-v2 a:hover{ opacity:1; }
   #projectDetail .pd-footer-copy{
-    font-size:12px;
+    font-size:13px;
     color:var(--pd-white);
     opacity:0.55;
-    letter-spacing:0.5px;
+    letter-spacing:0.3px;
   }
   #projectDetail .pd-persona{
     display:grid;
@@ -1742,20 +1755,21 @@
     </div>
   </div>
 
-  <div class="pd-band pd-indigo pd-footer">
-    <div class="pd-footer-links">
-      <a href="mailto:thetaung7826@gmail.com">Email</a>
-      <span class="pd-footer-dot">&bull;</span>
-      <!-- placeholder — Thet to send the real LinkedIn URL -->
-      <a href="#" id="pdLinkLinkedIn">LinkedIn</a>
-      <span class="pd-footer-dot">&bull;</span>
-      <!-- placeholder — Thet to send the real Behance URL -->
-      <a href="#" id="pdLinkBehance">Behance</a>
-      <span class="pd-footer-dot">&bull;</span>
-      <!-- placeholder — Thet to send the resume file/link -->
-      <a href="#" id="pdLinkResume">Resume</a>
+  <div class="pd-band pd-black pd-footer">
+    <div class="pd-footer-top">
+      <div>
+        <div class="pd-footer-eyebrow">UX / UI Designer</div>
+        <div class="pd-footer-name">Thet Aung Tun</div>
+      </div>
+      <div class="pd-footer-links-v2">
+        <!-- placeholder — Thet to send the real LinkedIn URL -->
+        <a href="#" id="pdLinkLinkedIn">LinkedIn</a>
+        <a href="mailto:thetaung7826@gmail.com">Email</a>
+        <!-- placeholder — Thet to send the real Behance URL -->
+        <a href="#" id="pdLinkBehance">Behance</a>
+      </div>
     </div>
-    <div class="pd-footer-copy">&copy; 2026 Thet. All rights reserved.</div>
+    <div class="pd-footer-copy">&copy; Thet Aung Tun</div>
   </div>
 </div>
 
